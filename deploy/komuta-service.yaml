@@ -1,0 +1,70 @@
+# Sample Kubernetes manifest for deploying komuta-test-app outside of a
+# Komuta-managed pipeline (e.g. for local kind/k3d testing). When
+# deploying via Komuta itself, the platform generates its own manifests
+# from the service form — use this only as a reference for ports, env
+# vars, and probes.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: komuta-test-app
+  labels:
+    app: komuta-test-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: komuta-test-app
+  template:
+    metadata:
+      labels:
+        app: komuta-test-app
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/microzon-tech/komuta-test-app:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            # Tag-driven preset behaviour:
+            #   *-bug   → POST /api/checkout fails 30% by default
+            #   *-slow  → +200ms baseline on every endpoint
+            #   else    → clean baseline (faults must be injected from UI)
+            - name: APP_VERSION
+              value: "v0.0.0-dev"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: komuta-test-app
+spec:
+  selector:
+    app: komuta-test-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  type: ClusterIP
