@@ -54,6 +54,12 @@ func main() {
 	// (or known-slow) baseline without manual setup.
 	applyVersionPresets(AppVersion)
 
+	// Embedded localization bundles (tr = default, en = fallback) must
+	// load before any handler can serve the localized catalogue. Fatal
+	// on a malformed bundle — a half-localized console is worse than a
+	// loud startup failure.
+	loadI18n()
+
 	// M2M token manager + scenario catalog must exist before routes
 	// are registered so the catalog handler can report ingest wiring
 	// status on the very first request.

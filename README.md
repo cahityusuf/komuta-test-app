@@ -82,10 +82,31 @@ verify it**. Categories:
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/control/scenarios` | full catalog + last-run status + ingest wiring |
+| GET | `/control/scenarios` | full catalog + last-run status + ingest wiring; localized (`?lang=tr\|en`) — adds `engine` + `i18n{name,purpose,impact,threat}` per scenario |
 | GET | `/control/scenarios/{id}` | one scenario + its last run |
 | POST | `/control/scenarios/{id}/run` | run it; returns last-run result |
 | GET | `/control/ingest-status` | M2M wiring health |
+| GET | `/control/i18n` | console UI string bundle for the locale |
+
+### Engine split & localization
+
+Every security scenario is tagged with the **runtime engine whose job
+it is to catch it** (`engine`: `KubeArmor` = LSM policy enforcement /
+*block*, `Tetragon` = eBPF runtime observability / *detect*, `Hubble` =
+flow visibility, `Mixed` = multi-stage chain). The console badges each
+card so the Tetragon-vs-KubeArmor split is obvious at a glance. The
+mapping is a single auditable table in `scenarios.go` (`scenarioEngine`)
+— catalogue literals are untouched.
+
+The console is **bilingual — Turkish (default)** and English. Locale
+resolves `?lang=tr|en` → `Accept-Language` → `tr` (single source of
+truth: `DefaultLocale` in `i18n.go`). The header has a TR/EN switch
+(persisted in `localStorage`). Each scenario card shows a plain-language
+**Maksat / Etki / Neden tehdit?** (Purpose / Impact / Why-a-threat)
+overlay aimed at a non-technical operator; the English
+`Does / Expected / Verify-in-Komuta` technical test contract is kept
+verbatim under a collapsible `details`. Localized copy lives in
+`i18n/{tr,en}.json` (`scenario.<id>` + `ui.*`), never in code.
 
 ### M2M ingest config (category-b scenarios)
 
@@ -167,8 +188,11 @@ A reference standalone manifest is in [`deploy/komuta-service.yaml`](deploy/komu
 ├── auth.go              # OAuth2 client_credentials M2M token manager
 ├── ingest.go            # synthetic NDJSON/JSON ingest builders + POST
 ├── scenarios.go         # the scenario catalog (= the test contract)
-├── handlers_scenario.go # /control/scenarios catalog/run/status
-├── ui/index.html        # embedded scenario console UI
+│                        #   + engine map (Tetragon/KubeArmor split)
+├── handlers_scenario.go # /control/scenarios (localized) + /control/i18n
+├── i18n.go              # embedded tr/en bundles, tr = default locale
+├── i18n/{tr,en}.json    # ui + per-scenario name/purpose/impact/threat
+├── ui/index.html        # embedded scenario console (TR/EN switch)
 ├── deploy/              # sample k8s manifests
 └── Dockerfile           # multi-stage Go → alpine runtime
 ```

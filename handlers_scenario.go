@@ -25,28 +25,59 @@ func registerScenarioRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /control/scenarios/{id}", scenarioOne)
 	mux.HandleFunc("POST /control/scenarios/{id}/run", scenarioRunHandler)
 	mux.HandleFunc("GET /control/ingest-status", ingestStatus)
+	mux.HandleFunc("GET /control/i18n", controlI18n)
 }
 
 type scenarioView struct {
 	scenario
-	LastRun *scenarioRun `json:"lastRun,omitempty"`
+	// I18n carries the localized name + plain-language purpose/impact/
+	// threat overlay for the catalogue endpoint. Nil on the internal
+	// run/one views — those keep the raw English test contract that the
+	// side-by-side test loop walks unchanged.
+	I18n    *scenarioI18n `json:"i18n,omitempty"`
+	LastRun *scenarioRun  `json:"lastRun,omitempty"`
 }
 
 func viewFor(s scenario) scenarioView {
 	return scenarioView{scenario: s, LastRun: getLastRun(s.ID)}
 }
 
-func scenarioCatalog(w http.ResponseWriter, _ *http.Request) {
+// localizedViewFor adds the localized overlay for the requested locale.
+func localizedViewFor(s scenario, loc string) scenarioView {
+	v := viewFor(s)
+	txt := scenarioText(loc, s.ID)
+	v.I18n = &txt
+	return v
+}
+
+func scenarioCatalog(w http.ResponseWriter, r *http.Request) {
+	loc := resolveLocale(r)
 	views := make([]scenarioView, 0, len(scenarioList))
 	for _, s := range scenarioList {
-		views = append(views, viewFor(s))
+		views = append(views, localizedViewFor(s, loc))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"scenarios":   views,
-		"ingestReady": ingestTokens.configured(),
-		"missingEnv":  ingestTokens.missingConfig(),
-		"serviceId":   serviceID(),
-		"version":     AppVersion,
+		"scenarios":     views,
+		"ingestReady":   ingestTokens.configured(),
+		"missingEnv":    ingestTokens.missingConfig(),
+		"serviceId":     serviceID(),
+		"version":       AppVersion,
+		"locale":        loc,
+		"defaultLocale": DefaultLocale,
+		"locales":       []string{"tr", "en"},
+	})
+}
+
+// controlI18n serves the console UI string bundle for the request's
+// locale (?lang= → Accept-Language → tr) with English per-key fallback
+// merged in, plus locale metadata for the TR/EN switch.
+func controlI18n(w http.ResponseWriter, r *http.Request) {
+	loc := resolveLocale(r)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"locale":  loc,
+		"default": DefaultLocale,
+		"locales": []string{"tr", "en"},
+		"ui":      uiStrings(loc),
 	})
 }
 

@@ -11,17 +11,17 @@ import (
 // types are stored separately so the operator can stack them (slow AND
 // failing) on the same target.
 type faultRule struct {
-	pattern  string
-	addLat   time.Duration // 0 if not a latency rule
-	errCode  int           // 0 if not an error rule
-	errRate  float64       // 0..1
-	expires  time.Time     // zero ⇒ never expires
+	pattern string
+	addLat  time.Duration // 0 if not a latency rule
+	errCode int           // 0 if not an error rule
+	errRate float64       // 0..1
+	expires time.Time     // zero ⇒ never expires
 }
 
 var (
-	faultMu       sync.RWMutex
-	latencyRules  = map[string]*faultRule{} // key = pattern
-	errorRules    = map[string]*faultRule{} // key = pattern
+	faultMu      sync.RWMutex
+	latencyRules = map[string]*faultRule{} // key = pattern
+	errorRules   = map[string]*faultRule{} // key = pattern
 )
 
 // setLatencyInjection adds (or replaces) the latency rule for `pattern`.

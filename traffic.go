@@ -106,11 +106,11 @@ func snapshotTraffic() map[string]any {
 		return map[string]any{"running": false}
 	}
 	return map[string]any{
-		"running":   true,
-		"startedAt": trafficState.startedAt.UTC().Format(time.RFC3339),
-		"rps":       trafficState.cfg.RPS,
+		"running":     true,
+		"startedAt":   trafficState.startedAt.UTC().Format(time.RFC3339),
+		"rps":         trafficState.cfg.RPS,
 		"durationSec": trafficState.cfg.DurationSec,
-		"endpoints": trafficState.cfg.Endpoints,
+		"endpoints":   trafficState.cfg.Endpoints,
 	}
 }
 

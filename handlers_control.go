@@ -100,10 +100,10 @@ func controlState(w http.ResponseWriter, _ *http.Request) {
 		endpoints = append(endpoints, k)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"version":         AppVersion,
-		"endpoints":       endpoints,
-		"defaultMix":      defaultTrafficMix,
-		"faults":          snapshotFaults(),
+		"version":          AppVersion,
+		"endpoints":        endpoints,
+		"defaultMix":       defaultTrafficMix,
+		"faults":           snapshotFaults(),
 		"trafficGenerator": snapshotTraffic(),
 	})
 }

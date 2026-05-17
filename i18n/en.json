@@ -1,0 +1,187 @@
+{
+  "ui": {
+    "title": "komuta-test-app — scenario console",
+    "subtitle": "Each scenario mimics a real behaviour, states what Komuta should do, and where to verify it.",
+    "refresh": "Refresh",
+    "lang.label": "Language",
+    "banner.ok": "M2M ingest configured — direct synthetic ingest + supply-chain scenarios are armed.",
+    "banner.warn": "M2M ingest NOT configured. Cluster-native security + Insights scenarios still work. To arm the rest, set:",
+    "cat.insights": "Insights — L7 traffic & fault scenarios",
+    "cat.security-native": "Security · cluster-native (real syscalls → KubeArmor/Tetragon → agent)",
+    "cat.security-ingest": "Security · direct synthetic ingest (M2M)",
+    "cat.supply-chain": "Supply chain · Tekton build-artifact ingest (M2M)",
+    "engine.KubeArmor": "KubeArmor",
+    "engine.Tetragon": "Tetragon",
+    "engine.Hubble": "Hubble",
+    "engine.Mixed": "Mixed (multi-stage)",
+    "engine.tip.KubeArmor": "Policy enforcement — blocks the forbidden action outright. Expected: DENIED.",
+    "engine.tip.Tetragon": "Runtime observability — sees and reports suspicious behaviour. Expected: OBSERVED/FLAGGED.",
+    "engine.tip.Hubble": "Network flow visibility (L3/L4/L7).",
+    "engine.tip.Mixed": "Multi-stage attack chain spanning more than one engine.",
+    "label.purpose": "Purpose",
+    "label.impact": "Impact",
+    "label.threat": "Why is it a threat?",
+    "label.does": "Does",
+    "label.expect": "Expected",
+    "label.komutaUi": "Verify in Komuta",
+    "btn.run": "Run scenario",
+    "btn.result": "Result",
+    "run.notRun": "not run yet",
+    "run.last": "last run",
+    "run.ok": "OK",
+    "run.check": "check",
+    "badge.m2m": "M2M"
+  },
+  "scenario": {
+    "insights-baseline-traffic": {
+      "name": "Steady L7 baseline",
+      "purpose": "Streams a realistic e-commerce traffic mix at a steady rate so Insights builds a normal-behaviour baseline.",
+      "impact": "Without a baseline, 'abnormal' can't be defined; this sets the reference point.",
+      "threat": "Not a threat — the healthy foundation every anomaly/SLO detection sits on top of."
+    },
+    "insights-latency-regression": {
+      "name": "Latency regression on checkout",
+      "purpose": "Adds artificial delay to the payment step to mimic a release that got slower.",
+      "impact": "Users can't complete checkout; revenue is directly hit.",
+      "threat": "Silent performance regression is the most-missed production issue. Insights should flag the anomaly and the culprit endpoint on its own."
+    },
+    "insights-error-spike": {
+      "name": "5xx error budget burn",
+      "purpose": "Returns server errors (500) at a high rate on one endpoint to mimic a service-quality drop.",
+      "impact": "Most user requests fail; the service is effectively unusable.",
+      "threat": "An error spike is the precursor to an outage. The SLO burn-rate alert should fire in time."
+    },
+    "insights-path-clustering": {
+      "name": "Path clustering fan-out",
+      "purpose": "Fires many distinct URLs to test whether similar paths collapse into one template.",
+      "impact": "If clustering fails, dashboards fill with thousands of useless rows and become unreadable.",
+      "threat": "Not a threat — a visibility test that keeps high-cardinality traffic meaningful."
+    },
+    "insights-deploy-impact": {
+      "name": "Deploy-impact (v1.0→v1.1-bug→v1.2-fix)",
+      "purpose": "Deploys the same app under three versions to test whether Insights labels them stable/regressed/improved.",
+      "impact": "If a bad release isn't spotted, users stay on the broken version.",
+      "threat": "Not seeing a bad deploy's impact quickly is the most common reason downtime drags on."
+    },
+    "sec-exec-shell": {
+      "name": "Spawn a shell (process block)",
+      "purpose": "Tries to start a command line (shell) inside the application container.",
+      "impact": "If an attacker opens a shell they can run any command in the container.",
+      "threat": "The first step after taking over an app is usually to open a shell. KubeArmor should block it."
+    },
+    "sec-read-secret": {
+      "name": "Read the password file",
+      "purpose": "Tries to read the sensitive file where system passwords are stored (/etc/shadow).",
+      "impact": "If readable, system passwords can be stolen and cracked.",
+      "threat": "Credential theft is a classic attack step; the app has no reason to touch this file."
+    },
+    "sec-install-tool": {
+      "name": "Package manager invocation",
+      "purpose": "Tries to run a package manager (apk/apt) to install a tool in the container.",
+      "impact": "If the attacker can install extra tools, their capability grows significantly.",
+      "threat": "Installing a tool into a running production container is almost always malicious; it should be read-only."
+    },
+    "sec-file-tamper": {
+      "name": "Tamper /etc (write outside /tmp)",
+      "purpose": "Tries to write a file into a protected system directory (/etc).",
+      "impact": "If system files can be modified, a persistent backdoor can be planted.",
+      "threat": "Persistence is how an attacker stays long-term; the app should only write to its temp area."
+    },
+    "sec-network-egress": {
+      "name": "Unexpected egress to public internet",
+      "purpose": "Tries to open an internet connection to a destination that is not allowed.",
+      "impact": "If the attacker can reach out, they can take commands and send stolen data.",
+      "threat": "Connecting out to a command-and-control server is the most typical compromised-container behaviour. Tetragon should see the egress."
+    },
+    "sec-honey-path": {
+      "name": "Honey-path access (deterministic Tetragon)",
+      "purpose": "Tries to access a deliberately planted decoy file that only an attacker would care about.",
+      "impact": "Touching the decoy is an almost-certain malicious signal; it gives early warning.",
+      "threat": "A honey-path is a quiet, high-confidence intrusion signal. Tetragon should turn the access into an event instantly."
+    },
+    "sec-dns-exfil": {
+      "name": "Suspicious DNS (exfil/C2 indicator)",
+      "purpose": "Makes an odd-looking domain lookup to mimic data exfiltration / command-and-control over DNS.",
+      "impact": "Because the leak hides inside DNS, it slips past most firewalls unnoticed.",
+      "threat": "A DNS tunnel is a stealthy way to steal data bypassing classic network controls. Tetragon should catch the abnormal lookup."
+    },
+    "sec-capability-use": {
+      "name": "Privileged capability use",
+      "purpose": "Attempts an admin-only operation (changing file ownership) to mimic capability abuse.",
+      "impact": "If a privileged capability can be used, the attacker is close to breaking container limits.",
+      "threat": "Privileged capabilities are the rungs that turn limited access into full control. The KubeArmor capability rule should catch it."
+    },
+    "sec-mount-attempt": {
+      "name": "Mount attempt (container-escape precursor)",
+      "purpose": "Attempts a filesystem mount to mimic the typical precursor of a container escape.",
+      "impact": "A successful mount can reach the host filesystem and take over the node.",
+      "threat": "A mount attempt is the classic herald of container escape. KubeArmor should block the syscall."
+    },
+    "sec-attack-chain": {
+      "name": "Multi-stage kill chain",
+      "purpose": "Runs shell → capability → secret-read → egress in order to mimic a real attack chain.",
+      "impact": "Steps that look weak alone become full compromise when combined.",
+      "threat": "Real attacks are chains, not single steps. The engines should link the steps and surface the chain."
+    },
+    "sec-ingest-runtime-tetragon": {
+      "name": "Synthetic Tetragon runtime batch",
+      "purpose": "Sends a batch of Tetragon-shaped events straight to the backend, no real cluster needed, to test the detection path.",
+      "impact": "If the path is broken, real threats stay invisible; this catches that early.",
+      "threat": "Threat simulation — proves the Tetragon→agent→Security Center path works end to end."
+    },
+    "sec-ingest-runtime-kubearmor": {
+      "name": "Synthetic KubeArmor runtime batch",
+      "purpose": "Sends a batch of KubeArmor violations straight to the backend to test the finding-generation path.",
+      "impact": "If broken, blocked violations are never reported; this catches that early.",
+      "threat": "Threat simulation — proves the KubeArmor→finding path works end to end."
+    },
+    "sec-ingest-runtime-hubble": {
+      "name": "Synthetic Hubble runtime batch",
+      "purpose": "Sends a batch of Hubble network flows straight to the backend to test the flow ingest path.",
+      "impact": "If broken, network visibility is lost; this catches that early.",
+      "threat": "Threat simulation — proves the Hubble flow ingest path works end to end."
+    },
+    "sec-ingest-observations": {
+      "name": "KubeArmor observations → finding",
+      "purpose": "Sends raw KubeArmor observations and checks they turn into a meaningful security finding.",
+      "impact": "If the conversion is broken, violations stay raw data nobody notices.",
+      "threat": "Threat simulation — proves the observation→actionable-finding step works."
+    },
+    "sec-collector-decay": {
+      "name": "Collector heartbeat then silence",
+      "purpose": "Sends regular signal then goes quiet to mimic a security collector crashing.",
+      "impact": "If a collector dies silently, all detection goes blind while dashboards still look 'green'.",
+      "threat": "A silently dead security sensor is the most dangerous blind spot. The system should raise a 'went silent' alarm."
+    },
+    "sec-synthetic-attack": {
+      "name": "Synthetic attack run trigger",
+      "purpose": "Externally triggers Security Center's scheduled attack-drill mechanism.",
+      "impact": "If drills don't run, detection SLAs are never measured.",
+      "threat": "Threat simulation — verifies the mechanism that regularly self-tests detection capability."
+    },
+    "supply-sbom": {
+      "name": "Build artifact: SBOM",
+      "purpose": "Sends a post-build software bill of materials to the backend to test supply-chain recording.",
+      "impact": "If the SBOM isn't recorded, you can't trace which component shipped in which version.",
+      "threat": "Supply-chain visibility is the precondition for tracing component-based vulnerabilities."
+    },
+    "supply-scan-critical": {
+      "name": "Build artifact: scan (critical CVEs)",
+      "purpose": "Sends a scan result containing critical vulnerabilities to test the vulnerability gate's reaction.",
+      "impact": "If a critically-vulnerable image isn't blocked, known-vulnerable code ships to production.",
+      "threat": "Shipping a known critically-vulnerable image is the most preventable yet most-neglected risk."
+    },
+    "supply-sign": {
+      "name": "Build artifact: signature",
+      "purpose": "Sends a signature-verification record to test that only trusted-source images are accepted.",
+      "impact": "If signing isn't enforced, an attacker can slip a forged/tampered image in.",
+      "threat": "Accepting unsigned images is the classic way malicious code enters the supply chain."
+    },
+    "supply-fail": {
+      "name": "Build artifact: failure",
+      "purpose": "Sends a build/security-gate failure to test that a failed build is recorded and blocked.",
+      "impact": "If failures are swallowed, a broken/insecure build can quietly proceed.",
+      "threat": "Silently passing a failed gate effectively disables the security checks."
+    }
+  }
+}

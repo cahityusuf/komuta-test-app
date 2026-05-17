@@ -1,0 +1,187 @@
+{
+  "ui": {
+    "title": "komuta-test-app — senaryo konsolu",
+    "subtitle": "Her senaryo gerçek bir davranışı taklit eder, Komuta'nın ne yapması gerektiğini ve nerede doğrulanacağını söyler.",
+    "refresh": "Yenile",
+    "lang.label": "Dil",
+    "banner.ok": "M2M ingest yapılandırıldı — doğrudan sentetik ingest + tedarik zinciri senaryoları hazır.",
+    "banner.warn": "M2M ingest YAPILANDIRILMADI. Cluster-yerel güvenlik + Insights senaryoları yine de çalışır. Gerisini açmak için şunları ayarla:",
+    "cat.insights": "Insights — L7 trafik & arıza senaryoları",
+    "cat.security-native": "Güvenlik · cluster-yerel (gerçek syscall → KubeArmor/Tetragon → ajan)",
+    "cat.security-ingest": "Güvenlik · doğrudan sentetik ingest (M2M)",
+    "cat.supply-chain": "Tedarik zinciri · Tekton yapı-artefaktı ingest (M2M)",
+    "engine.KubeArmor": "KubeArmor",
+    "engine.Tetragon": "Tetragon",
+    "engine.Hubble": "Hubble",
+    "engine.Mixed": "Karma (çok aşamalı)",
+    "engine.tip.KubeArmor": "Politika zorlama — yasak eylemi anında engeller. Beklenen: ENGELLENDİ.",
+    "engine.tip.Tetragon": "Çalışma-zamanı izleme — şüpheli davranışı görüp raporlar. Beklenen: GÖRÜLDÜ/İŞARETLENDİ.",
+    "engine.tip.Hubble": "Ağ akışı görünürlüğü (L3/L4/L7).",
+    "engine.tip.Mixed": "Birden çok motoru kapsayan çok aşamalı saldırı zinciri.",
+    "label.purpose": "Maksat",
+    "label.impact": "Etki",
+    "label.threat": "Neden tehdit?",
+    "label.does": "Ne yapar",
+    "label.expect": "Beklenen",
+    "label.komutaUi": "Komuta'da doğrula",
+    "btn.run": "Senaryoyu çalıştır",
+    "btn.result": "Sonuç",
+    "run.notRun": "henüz çalıştırılmadı",
+    "run.last": "son çalıştırma",
+    "run.ok": "TAMAM",
+    "run.check": "kontrol et",
+    "badge.m2m": "M2M"
+  },
+  "scenario": {
+    "insights-baseline-traffic": {
+      "name": "Düzenli L7 taban yükü",
+      "purpose": "Gerçekçi bir e-ticaret trafiğini sabit hızda akıtarak Insights'a normal bir davranış tabanı oluşturur.",
+      "impact": "Taban olmadan 'anormal' tanımlanamaz; bu senaryo kıyas noktasını kurar.",
+      "threat": "Tehdit değil — diğer tüm anomali/SLO tespitlerinin üzerine oturduğu sağlıklı temeldir."
+    },
+    "insights-latency-regression": {
+      "name": "Checkout'ta gecikme regresyonu",
+      "purpose": "Ödeme adımına yapay gecikme ekleyerek yavaşlayan bir sürümü taklit eder.",
+      "impact": "Kullanıcı ödeme yapamaz hale gelir; gelir doğrudan etkilenir.",
+      "threat": "Sessiz performans regresyonu en sık gözden kaçan üretim sorunudur. Insights'ın anomaliyi ve suçlu uç noktayı kendiliğinden işaretlemesi beklenir."
+    },
+    "insights-error-spike": {
+      "name": "5xx hata bütçesi tükenmesi",
+      "purpose": "Bir uç noktada yüksek oranda sunucu hatası (500) üreterek hizmet kalitesi düşüşünü taklit eder.",
+      "impact": "Kullanıcı isteklerinin büyük kısmı başarısız olur; hizmet fiilen kullanılamaz.",
+      "threat": "Hata patlaması bir kesintinin habercisidir. SLO yakım-hızı uyarısının zamanında ateşlenmesi beklenir."
+    },
+    "insights-path-clustering": {
+      "name": "Yol kümeleme dağılımı",
+      "purpose": "Çok sayıda farklı URL üreterek benzer yolların tek şablonda toplanıp toplanmadığını sınar.",
+      "impact": "Kümeleme çalışmazsa panolar binlerce gereksiz satırla dolar ve okunamaz hale gelir.",
+      "threat": "Tehdit değil — yüksek kardinaliteli trafiğin anlamlı kalmasını sağlayan görünürlük testidir."
+    },
+    "insights-deploy-impact": {
+      "name": "Dağıtım etkisi (v1.0→v1.1-bug→v1.2-fix)",
+      "purpose": "Aynı uygulamayı üç farklı sürümle dağıtarak Insights'ın sürümleri 'stabil/kötüleşti/iyileşti' diye sınıflamasını sınar.",
+      "impact": "Hatalı sürüm fark edilmezse kullanıcılar bozuk sürümde kalır.",
+      "threat": "Hatalı bir dağıtımın etkisini hızla görememek, kesinti süresini uzatan en yaygın sebeptir."
+    },
+    "sec-exec-shell": {
+      "name": "Kabuk çalıştırma (süreç engelleme)",
+      "purpose": "Uygulama konteynerinin içinde komut satırı (shell) başlatmayı dener.",
+      "impact": "Saldırgan kabuk açabilirse konteynerde istediği komutu çalıştırabilir.",
+      "threat": "Bir uygulamayı ele geçiren saldırganın ilk adımı genelde kabuk açmaktır. KubeArmor bunu engelleyebilmeli."
+    },
+    "sec-read-secret": {
+      "name": "Parola dosyasını okuma",
+      "purpose": "Sistem parolalarının tutulduğu hassas dosyayı (/etc/shadow) okumayı dener.",
+      "impact": "Dosya okunabilirse sistem parolaları çalınıp kırılabilir.",
+      "threat": "Kimlik bilgisi hırsızlığı klasik bir saldırı adımıdır; uygulamanın bu dosyaya erişmesi için sebep yoktur."
+    },
+    "sec-install-tool": {
+      "name": "Paket yöneticisi çağrısı",
+      "purpose": "Konteyner içinde paket yöneticisi (apk/apt) çalıştırarak araç kurmayı dener.",
+      "impact": "Saldırgan ek saldırı araçları kurabilirse yetenekleri ciddi artar.",
+      "threat": "Çalışan üretim konteynerine araç kurmak neredeyse her zaman kötü niyetlidir; konteyner salt-okunur olmalı."
+    },
+    "sec-file-tamper": {
+      "name": "/etc'yi kurcalama (izinli alan dışına yazma)",
+      "purpose": "Korunan sistem klasörüne (/etc) dosya yazmayı dener.",
+      "impact": "Sistem dosyaları değiştirilebilirse kalıcı arka kapı bırakılabilir.",
+      "threat": "Kalıcılık, saldırganın sistemde kalıcı yer edinmesidir; uygulama yalnızca geçici alanına yazabilmeli."
+    },
+    "sec-network-egress": {
+      "name": "İnternete beklenmeyen çıkış",
+      "purpose": "İzin verilmemiş bir dış adrese internet bağlantısı açmayı dener.",
+      "impact": "Saldırgan dışarı bağlanabilirse komut alıp çalınan veriyi gönderebilir.",
+      "threat": "Ele geçirilmiş konteynerlerin dış komuta-kontrol sunucusuna bağlanması en tipik davranıştır. Tetragon'un çıkışı görmesi beklenir."
+    },
+    "sec-honey-path": {
+      "name": "Tuzak-dosya erişimi (deterministik Tetragon)",
+      "purpose": "Yalnızca saldırganların ilgileneceği, kasıtla yerleştirilmiş bir tuzak dosyaya erişmeyi dener.",
+      "impact": "Tuzağa dokunulması neredeyse kesin kötü-niyet işaretidir; erken uyarı sağlar.",
+      "threat": "Tuzak-dosya, gürültüsüz ve yüksek-kesinlikli bir izinsiz-giriş sinyalidir. Tetragon'un bu erişimi anında olaya çevirmesi beklenir."
+    },
+    "sec-dns-exfil": {
+      "name": "Şüpheli DNS (sızdırma/C2 göstergesi)",
+      "purpose": "Tuhaf görünümlü bir alan adı sorgusu yaparak DNS üzerinden veri sızdırma/komuta-kontrol desenini taklit eder.",
+      "impact": "Veri sızıntısı DNS içine gizlendiği için çoğu güvenlik duvarından fark edilmeden geçer.",
+      "threat": "DNS tüneli, klasik ağ denetimlerini atlatarak veri çalmanın sinsi yöntemidir. Tetragon'un anormal sorguyu yakalaması beklenir."
+    },
+    "sec-capability-use": {
+      "name": "Ayrıcalıklı yetenek kullanımı",
+      "purpose": "Yalnızca yöneticinin yapabileceği bir işlemi (dosya sahipliğini değiştirme) deneyerek yetenek kötüye-kullanımını taklit eder.",
+      "impact": "Saldırgan ayrıcalıklı yetenek kullanabilirse konteyner sınırlarını aşmaya yaklaşır.",
+      "threat": "Ayrıcalıklı yetenekler, sınırlı erişimi tam kontrole çeviren basamaklardır. KubeArmor yetenek kuralının bunu yakalaması beklenir."
+    },
+    "sec-mount-attempt": {
+      "name": "Mount denemesi (konteyner kaçışı öncülü)",
+      "purpose": "Dosya sistemi bağlama (mount) işlemi deneyerek konteynerden kaçış girişiminin tipik öncülünü taklit eder.",
+      "impact": "Mount başarılı olursa saldırgan host dosya sistemine ulaşıp düğümü ele geçirebilir.",
+      "threat": "Mount denemesi, konteyner kaçışının klasik habercisidir. KubeArmor'ın bu syscall'ı engellemesi beklenir."
+    },
+    "sec-attack-chain": {
+      "name": "Çok aşamalı saldırı zinciri",
+      "purpose": "Sırayla kabuk → yetenek → parola okuma → çıkış adımlarını işleterek gerçek bir saldırı zincirini taklit eder.",
+      "impact": "Tek tek zayıf görünen adımlar birleştiğinde tam ele geçirmeye dönüşür.",
+      "threat": "Gerçek saldırılar tek adımdan değil zincirden oluşur. Motorların adımları birbirine bağlayıp zinciri görebilmesi beklenir."
+    },
+    "sec-ingest-runtime-tetragon": {
+      "name": "Sentetik Tetragon çalışma-zamanı yığını",
+      "purpose": "Gerçek bir cluster beklemeden, Tetragon'un üreteceği olay yığınını doğrudan backend'e göndererek tespit hattını test eder.",
+      "impact": "Hat bozuksa gerçek tehditler de görünmez kalır; bu senaryo bunu erken yakalar.",
+      "threat": "Tehdit simülasyonu — Tetragon→ajan→Security Center hattının uçtan uca çalıştığını kanıtlar."
+    },
+    "sec-ingest-runtime-kubearmor": {
+      "name": "Sentetik KubeArmor çalışma-zamanı yığını",
+      "purpose": "KubeArmor'ın üreteceği ihlal yığınını doğrudan backend'e göndererek bulgu üretim hattını test eder.",
+      "impact": "Hat bozuksa engellenen ihlaller raporlanmaz; bu senaryo bunu erken yakalar.",
+      "threat": "Tehdit simülasyonu — KubeArmor→bulgu hattının uçtan uca çalıştığını kanıtlar."
+    },
+    "sec-ingest-runtime-hubble": {
+      "name": "Sentetik Hubble çalışma-zamanı yığını",
+      "purpose": "Hubble'ın üreteceği ağ akışı yığınını doğrudan backend'e göndererek akış ingest hattını test eder.",
+      "impact": "Hat bozuksa ağ görünürlüğü kaybolur; bu senaryo bunu erken yakalar.",
+      "threat": "Tehdit simülasyonu — Hubble akış ingest hattının uçtan uca çalıştığını kanıtlar."
+    },
+    "sec-ingest-observations": {
+      "name": "KubeArmor gözlemleri → bulgu",
+      "purpose": "Ham KubeArmor gözlemlerini gönderip bunların anlamlı bir güvenlik bulgusuna dönüşüp dönüşmediğini sınar.",
+      "impact": "Dönüşüm bozuksa ihlaller ham veri olarak kalır, kimse fark etmez.",
+      "threat": "Tehdit simülasyonu — gözlemden eyleme-dönük bulguya geçişin çalıştığını kanıtlar."
+    },
+    "sec-collector-decay": {
+      "name": "Toplayıcı sinyali sonra sessizlik",
+      "purpose": "Önce düzenli sinyal gönderip sonra susarak bir güvenlik toplayıcısının çökmesini taklit eder.",
+      "impact": "Toplayıcı sessizce ölürse tüm tespit kör kalır ama panolar 'yeşil' görünmeye devam eder.",
+      "threat": "Sessizce ölen bir güvenlik sensörü, en tehlikeli kör noktadır. Sistemin 'sustu' alarmını üretmesi beklenir."
+    },
+    "sec-synthetic-attack": {
+      "name": "Sentetik saldırı koşusu tetikleme",
+      "purpose": "Security Center'ın planlı saldırı tatbikatı mekanizmasını dışarıdan tetikler.",
+      "impact": "Tatbikat çalışmazsa tespit SLA'ları hiç ölçülmez.",
+      "threat": "Tehdit simülasyonu — tespit yeteneğinin düzenli olarak kendini sınamasını sağlayan mekanizmayı doğrular."
+    },
+    "supply-sbom": {
+      "name": "Yapı artefaktı: SBOM",
+      "purpose": "Bir derleme sonrası üretilen yazılım malzeme listesini (SBOM) backend'e göndererek tedarik zinciri kaydını test eder.",
+      "impact": "SBOM kaydedilmezse hangi sürümde hangi bileşenin olduğu izlenemez.",
+      "threat": "Tedarik zinciri görünürlüğü, bileşen-temelli zafiyetlerin izini sürmenin ön koşuludur."
+    },
+    "supply-scan-critical": {
+      "name": "Yapı artefaktı: tarama (kritik CVE)",
+      "purpose": "Kritik güvenlik açıkları içeren bir tarama sonucu göndererek zafiyet kapısının tepkisini sınar.",
+      "impact": "Kritik açıklı imaj engellenmezse bilinen zafiyetli kod üretime çıkar.",
+      "threat": "Bilinen kritik açıklı bir imajın dağıtıma geçmesi, en kolay önlenebilir ama en sık ihmal edilen risktir."
+    },
+    "supply-sign": {
+      "name": "Yapı artefaktı: imza",
+      "purpose": "İmza doğrulama kaydı göndererek yalnızca güvenilir kaynaklı imajların kabul edildiğini sınar.",
+      "impact": "İmza zorunlu değilse saldırgan sahte/değiştirilmiş imaj sokabilir.",
+      "threat": "İmzasız imaj kabulü, tedarik zincirine kötü-amaçlı kod sokmanın klasik yoludur."
+    },
+    "supply-fail": {
+      "name": "Yapı artefaktı: başarısızlık",
+      "purpose": "Bir derleme/güvenlik kapısı başarısızlığını göndererek başarısız yapının doğru kaydedilip engellendiğini sınar.",
+      "impact": "Başarısızlık yutulursa bozuk/güvensiz yapı sessizce ilerleyebilir.",
+      "threat": "Başarısız kapının sessizce geçilmesi, güvenlik denetimlerini fiilen devre dışı bırakır."
+    }
+  }
+}

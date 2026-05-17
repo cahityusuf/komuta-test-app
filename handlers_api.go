@@ -21,16 +21,16 @@ type endpointProfile struct {
 }
 
 var apiProfiles = map[string]endpointProfile{
-	"GET /api/items":           {baseMs: 8, jitterMs: 12, errChance: 0.00},
-	"GET /api/items/{id}":      {baseMs: 10, jitterMs: 15, errChance: 0.05, errStatus: http.StatusNotFound},
-	"POST /api/items":          {baseMs: 25, jitterMs: 30, errChance: 0.03, errStatus: http.StatusUnprocessableEntity},
-	"PUT /api/items/{id}":      {baseMs: 22, jitterMs: 25, errChance: 0.02, errStatus: http.StatusNotFound},
-	"DELETE /api/items/{id}":   {baseMs: 12, jitterMs: 15, errChance: 0.01, errStatus: http.StatusNotFound},
-	"GET /api/checkout":        {baseMs: 120, jitterMs: 200, errChance: 0.00},
-	"POST /api/checkout":       {baseMs: 220, jitterMs: 600, errChance: 0.01, errStatus: http.StatusBadGateway},
-	"GET /api/search":          {baseMs: 30, jitterMs: 80, errChance: 0.00},
-	"GET /api/users/me":        {baseMs: 6, jitterMs: 8, errChance: 0.00},
-	"GET /api/admin/users":     {baseMs: 18, jitterMs: 22, errChance: 0.00},
+	"GET /api/items":         {baseMs: 8, jitterMs: 12, errChance: 0.00},
+	"GET /api/items/{id}":    {baseMs: 10, jitterMs: 15, errChance: 0.05, errStatus: http.StatusNotFound},
+	"POST /api/items":        {baseMs: 25, jitterMs: 30, errChance: 0.03, errStatus: http.StatusUnprocessableEntity},
+	"PUT /api/items/{id}":    {baseMs: 22, jitterMs: 25, errChance: 0.02, errStatus: http.StatusNotFound},
+	"DELETE /api/items/{id}": {baseMs: 12, jitterMs: 15, errChance: 0.01, errStatus: http.StatusNotFound},
+	"GET /api/checkout":      {baseMs: 120, jitterMs: 200, errChance: 0.00},
+	"POST /api/checkout":     {baseMs: 220, jitterMs: 600, errChance: 0.01, errStatus: http.StatusBadGateway},
+	"GET /api/search":        {baseMs: 30, jitterMs: 80, errChance: 0.00},
+	"GET /api/users/me":      {baseMs: 6, jitterMs: 8, errChance: 0.00},
+	"GET /api/admin/users":   {baseMs: 18, jitterMs: 22, errChance: 0.00},
 }
 
 func registerAPIRoutes(mux *http.ServeMux) {
@@ -119,12 +119,12 @@ func deleteItem(w http.ResponseWriter, _ *http.Request) {
 
 func checkoutSummary(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"cart":      3,
-		"subtotal":  120.50,
-		"shipping":  9.99,
-		"tax":       21.69,
-		"total":     152.18,
-		"currency":  "TRY",
+		"cart":     3,
+		"subtotal": 120.50,
+		"shipping": 9.99,
+		"tax":      21.69,
+		"total":    152.18,
+		"currency": "TRY",
 	})
 }
 

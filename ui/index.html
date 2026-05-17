@@ -52,7 +52,24 @@
     .pill{font-size:10px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);color:var(--muted)}
     .pill.m2m{color:var(--violet);border-color:rgba(155,123,240,.4)}
     .lastrun{font-size:10.5px;color:var(--muted)}
-    .toolbar{display:flex;gap:8px;margin-left:auto}
+    .toolbar{display:flex;gap:8px;margin-left:auto;align-items:center}
+    .langsw{display:flex;gap:4px}
+    .langsw button{font-size:11px;padding:3px 9px;background:var(--panel-2);
+      border:1px solid var(--border);color:var(--muted);border-radius:4px}
+    .langsw button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .eng{font-size:10px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);
+      font-weight:600;flex:none}
+    .eng.KubeArmor{color:var(--rose);border-color:rgba(240,107,107,.4);background:rgba(240,107,107,.07)}
+    .eng.Tetragon{color:var(--primary);border-color:rgba(90,141,238,.4);background:rgba(90,141,238,.07)}
+    .eng.Hubble{color:var(--emerald);border-color:rgba(74,210,149,.4);background:rgba(74,210,149,.07)}
+    .eng.Mixed{color:var(--violet);border-color:rgba(155,123,240,.4);background:rgba(155,123,240,.07)}
+    .plain{border:1px solid var(--border);border-radius:6px;padding:8px 10px;
+      background:var(--panel-2);display:flex;flex-direction:column;gap:6px}
+    .plain .pf .lab{display:block;font-size:9.5px;font-weight:700;letter-spacing:.04em;
+      text-transform:uppercase;color:var(--muted);margin-bottom:1px}
+    .plain .pf .val{font-size:11.5px;color:var(--text)}
+    details.tech summary{font-size:10.5px;color:var(--muted);cursor:pointer;margin-top:2px}
+    details.tech .meta,details.tech .ui{margin-top:6px}
   </style>
 </head>
 <body>
@@ -61,7 +78,11 @@
     <span class="tag" id="ver">…</span>
     <span class="tag" id="svc"></span>
     <div class="toolbar">
-      <button class="ghost" onclick="refresh()">↻ Refresh</button>
+      <span class="langsw">
+        <button id="lang-tr" onclick="setLang('tr')">TR</button>
+        <button id="lang-en" onclick="setLang('en')">EN</button>
+      </span>
+      <button class="ghost" id="btnRefresh" onclick="refresh()">↻ Refresh</button>
     </div>
   </header>
   <main>
@@ -70,17 +91,39 @@
   </main>
 
 <script>
-const CAT_LABELS = {
-  "insights":        "Insights — L7 traffic & fault scenarios",
-  "security-native": "Security · cluster-native (real syscalls → KubeArmor/Tetragon → agent)",
-  "security-ingest": "Security · direct synthetic ingest (M2M)",
-  "supply-chain":    "Supply chain · Tekton build-artifact ingest (M2M)",
-};
 const CAT_ORDER = ["insights","security-native","security-ingest","supply-chain"];
+
+// Locale is server-decided (Turkish default); honour a saved override.
+let LANG = localStorage.getItem('komuta-test-lang') || '';
+let UI = {};
 let STATE = {scenarios:[], ingestReady:false, missingEnv:[]};
 
+function t(key, fb){ return (UI && UI[key]) || fb || key; }
+function langQS(){ return LANG ? ('?lang='+encodeURIComponent(LANG)) : ''; }
+function esc(x){ return String(x==null?'':x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function toggle(id){ document.getElementById('res-'+id).classList.toggle('show'); }
+
+async function loadI18n(){
+  const r = await fetch('/control/i18n'+langQS());
+  const d = await r.json();
+  UI = d.ui || {};
+  if(!LANG) LANG = d.locale || d.default || 'tr';
+  document.documentElement.lang = LANG;
+  document.title = t('title');
+  document.getElementById('btnRefresh').textContent = '↻ ' + t('refresh');
+  document.getElementById('lang-tr').classList.toggle('on', LANG==='tr');
+  document.getElementById('lang-en').classList.toggle('on', LANG==='en');
+}
+
+async function setLang(l){
+  LANG = l;
+  localStorage.setItem('komuta-test-lang', l);
+  await loadI18n();
+  await refresh();
+}
+
 async function refresh(){
-  const r = await fetch('/control/scenarios');
+  const r = await fetch('/control/scenarios'+langQS());
   STATE = await r.json();
   document.getElementById('ver').textContent = STATE.version || '';
   document.getElementById('svc').textContent =
@@ -93,11 +136,11 @@ function renderBanner(){
   const b = document.getElementById('banner');
   if (STATE.ingestReady){
     b.className='banner ok';
-    b.innerHTML='<b>M2M ingest configured</b> — direct synthetic ingest + supply-chain scenarios are armed.';
+    b.innerHTML='<b>✓</b> '+esc(t('banner.ok'));
   } else {
     b.className='banner warn';
-    b.innerHTML='<b>M2M ingest NOT configured.</b> Cluster-native security + Insights scenarios still work. '+
-      'To arm the rest, set: '+ (STATE.missingEnv||[]).map(e=>'<code>'+e+'</code>').join(' ');
+    b.innerHTML='<b>!</b> '+esc(t('banner.warn'))+' '+
+      (STATE.missingEnv||[]).map(e=>'<code>'+esc(e)+'</code>').join(' ');
   }
 }
 
@@ -106,13 +149,20 @@ function fmtResult(lr){
   try { return JSON.stringify(lr.result, null, 2); } catch { return String(lr.result); }
 }
 
+function lastRunText(lr){
+  if(!lr) return t('run.notRun');
+  const when = new Date(lr.endedAt).toLocaleTimeString();
+  return t('run.last')+' '+when+' · '+(lr.ok? t('run.ok') : t('run.check'));
+}
+
 function renderCats(){
   const wrap = document.getElementById('cats');
   wrap.innerHTML='';
   for(const cat of CAT_ORDER){
     const items = STATE.scenarios.filter(s=>s.category===cat);
     if(!items.length) continue;
-    const h = document.createElement('h2'); h.className='cat'; h.textContent=CAT_LABELS[cat]||cat;
+    const h = document.createElement('h2'); h.className='cat';
+    h.textContent = t('cat.'+cat, cat);
     wrap.appendChild(h);
     const g = document.createElement('div'); g.className='grid';
     for(const s of items) g.appendChild(card(s));
@@ -120,44 +170,63 @@ function renderCats(){
   }
 }
 
+function engineBadge(s){
+  if(!s.engine) return '';
+  const label = t('engine.'+s.engine, s.engine);
+  const tip = t('engine.tip.'+s.engine, '');
+  return `<span class="eng ${esc(s.engine)}" title="${esc(tip)}">${esc(label)}</span>`;
+}
+
 function card(s){
   const lr = s.lastRun;
+  const i = s.i18n || {};
+  const name = i.name || s.name;
   const el = document.createElement('div'); el.className='card'; el.id='card-'+s.id;
   let dotCls='dot';
   if(lr) dotCls += lr.ok ? ' ok' : ' bad';
-  const lastTxt = lr ? ('last run '+new Date(lr.endedAt).toLocaleTimeString()+(lr.ok?' · OK':' · check')) : 'not run yet';
+
+  // Plain-language block (the localized "why does this matter" overlay).
+  // Only render fields that exist for this scenario.
+  let plain='';
+  if(i.purpose||i.impact||i.threat){
+    const pf=(lab,val)=> val ? `<div class="pf"><span class="lab">${esc(t(lab))}</span><span class="val">${esc(val)}</span></div>` : '';
+    plain = `<div class="plain">${pf('label.purpose',i.purpose)}${pf('label.impact',i.impact)}${pf('label.threat',i.threat)}</div>`;
+  }
+
   el.innerHTML = `
     <div class="top">
       <div>
-        <div class="name">${esc(s.name)} ${s.needsM2M?'<span class="pill m2m">M2M</span>':''}</div>
-        <div class="lastrun" id="lr-${s.id}">${lastTxt}</div>
+        <div class="name">${esc(name)}
+          ${engineBadge(s)}
+          ${s.needsM2M?'<span class="pill m2m">'+esc(t('badge.m2m'))+'</span>':''}</div>
+        <div class="lastrun" id="lr-${s.id}">${esc(lastRunText(lr))}</div>
       </div>
       <div class="${dotCls}" id="dot-${s.id}"></div>
     </div>
-    <div class="meta"><b>Does:</b> ${esc(s.description)}</div>
-    <div class="meta"><b>Expect:</b> ${esc(s.expected)}</div>
-    <div class="ui">${esc(s.komutaUi)}</div>
+    ${plain}
+    <details class="tech">
+      <summary>${esc(t('label.does'))} · ${esc(t('label.expect'))} · ${esc(t('label.komutaUi'))}</summary>
+      <div class="meta"><b>${esc(t('label.does'))}:</b> ${esc(s.description)}</div>
+      <div class="meta"><b>${esc(t('label.expect'))}:</b> ${esc(s.expected)}</div>
+      <div class="ui">${esc(s.komutaUi)}</div>
+    </details>
     <div class="row">
-      <button id="btn-${s.id}" onclick="run('${s.id}')">Run scenario</button>
-      <button class="ghost" onclick="toggle('${s.id}')">Result</button>
+      <button id="btn-${s.id}" onclick="run('${s.id}')">${esc(t('btn.run'))}</button>
+      <button class="ghost" onclick="toggle('${s.id}')">${esc(t('btn.result'))}</button>
     </div>
     <div class="result" id="res-${s.id}">${esc(fmtResult(lr))}</div>`;
   return el;
 }
 
-function esc(x){ return String(x==null?'':x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
-function toggle(id){ document.getElementById('res-'+id).classList.toggle('show'); }
-
 async function run(id){
   const btn=document.getElementById('btn-'+id), dot=document.getElementById('dot-'+id);
   btn.disabled=true; dot.className='dot run';
   try{
-    const r=await fetch('/control/scenarios/'+id+'/run',{method:'POST'});
+    const r=await fetch('/control/scenarios/'+id+'/run'+langQS(),{method:'POST'});
     const v=await r.json();
     const lr=v.lastRun;
     dot.className='dot'+(lr? (lr.ok?' ok':' bad'):'');
-    document.getElementById('lr-'+id).textContent =
-      lr ? ('last run '+new Date(lr.endedAt).toLocaleTimeString()+(lr.ok?' · OK':' · check')) : 'no result';
+    document.getElementById('lr-'+id).textContent = lastRunText(lr);
     const res=document.getElementById('res-'+id);
     res.textContent=fmtResult(lr); res.classList.add('show');
   }catch(e){
@@ -167,8 +236,11 @@ async function run(id){
   }finally{ btn.disabled=false; }
 }
 
-refresh();
-setInterval(refresh, 20000);
+(async function init(){
+  await loadI18n();
+  await refresh();
+  setInterval(refresh, 20000);
+})();
 </script>
 </body>
 </html>

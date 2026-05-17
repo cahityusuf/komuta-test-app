@@ -27,11 +27,64 @@ type scenario struct {
 	ID       string           `json:"id"`
 	Name     string           `json:"name"`
 	Category scenarioCategory `json:"category"`
-	Desc     string           `json:"description"`
-	Expected string           `json:"expected"`
-	KomutaUI string           `json:"komutaUi"`
-	NeedsM2M bool             `json:"needsM2M"`
+	// Engine is the runtime security engine whose job it is to catch
+	// this scenario. Lets the console group/badge security scenarios by
+	// "is this Tetragon's job or KubeArmor's job" — see assignEngines().
+	// Empty for non-engine scenarios (insights, supply-chain, collector
+	// lifecycle). Set centrally in assignEngines(), NOT in every literal,
+	// so the catalogue authoring stays unchanged and the mapping stays
+	// auditable in one place.
+	Engine   secEngine `json:"engine"`
+	Desc     string    `json:"description"`
+	Expected string    `json:"expected"`
+	KomutaUI string    `json:"komutaUi"`
+	NeedsM2M bool      `json:"needsM2M"`
 	run      func(ctx context.Context) any
+}
+
+// secEngine identifies which runtime engine owns detection/enforcement
+// of a scenario. Used purely for grouping/badging in the console.
+type secEngine string
+
+const (
+	engNone      secEngine = ""          // insights / supply-chain / lifecycle
+	engKubeArmor secEngine = "KubeArmor" // LSM policy enforcement (block)
+	engTetragon  secEngine = "Tetragon"  // eBPF runtime observability (detect)
+	engHubble    secEngine = "Hubble"    // L3/L4/L7 flow visibility
+	engMixed     secEngine = "Mixed"     // multi-stage chain spanning engines
+)
+
+// scenarioEngine maps scenario ID → owning engine. Single source of
+// truth for the Tetragon-vs-KubeArmor split the operator asked for.
+// Anything not listed stays engNone (no engine badge in the console).
+var scenarioEngine = map[string]secEngine{
+	// security-native (real syscalls the cluster engine should catch)
+	"sec-exec-shell":     engKubeArmor, // process-exec block rule
+	"sec-read-secret":    engKubeArmor, // sensitive-file rule
+	"sec-install-tool":   engKubeArmor, // process-exec block rule
+	"sec-file-tamper":    engKubeArmor, // write-outside-mounts rule
+	"sec-capability-use": engKubeArmor, // capability rule (CAP_CHOWN)
+	"sec-mount-attempt":  engKubeArmor, // mount syscall rule
+	"sec-network-egress": engTetragon,  // egress visibility (kprobe)
+	"sec-honey-path":     engTetragon,  // deterministic honey-path TracingPolicy
+	"sec-dns-exfil":      engTetragon,  // DNS tracing
+	"sec-attack-chain":   engMixed,     // exec→cap→secret→egress across both
+	// security-ingest (synthetic batches — engine is explicit)
+	"sec-ingest-runtime-tetragon":  engTetragon,
+	"sec-ingest-runtime-kubearmor": engKubeArmor,
+	"sec-ingest-runtime-hubble":    engHubble,
+	"sec-ingest-observations":      engKubeArmor,
+}
+
+// assignEngines stamps scenario.Engine from the scenarioEngine table.
+// Called once at the end of buildScenarios() so the catalogue literals
+// stay untouched and the mapping is reviewable in one block.
+func assignEngines() {
+	for i := range scenarioList {
+		if e, ok := scenarioEngine[scenarioList[i].ID]; ok {
+			scenarioList[i].Engine = e
+		}
+	}
 }
 
 type scenarioRun struct {
@@ -303,6 +356,11 @@ func buildScenarios() {
 			},
 		},
 	}
+
+	// Stamp the runtime-engine owner onto every scenario from the
+	// central table so the console can group/badge by Tetragon vs
+	// KubeArmor without touching any catalogue literal.
+	assignEngines()
 }
 
 func secNative(id, name, desc, expected, ui string, fn func() triggerOutcome) scenario {
