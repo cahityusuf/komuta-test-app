@@ -49,12 +49,64 @@ control panel at `/` to:
 
 Each is a single, opt-in `POST` that attempts one isolated syscall
 pattern. Always returns `200` with `{verdict: "allowed" | "denied"}`.
+`denied` means a cluster policy IS enforced — both outcomes are valid
+test signal.
 
 - `exec-shell` — spawns `sh -c "id; uname -a"`
 - `read-secret` — reads `/etc/shadow`
 - `install-tool` — invokes the package manager (`apk` / `apt-get` / `dnf`)
 - `file-tamper` — writes to `/etc/passwd.injected`
 - `network-egress` — HTTP GET to `example.com`
+- `honey-path` — `open()` the Security Center honey path (`HONEY_PATH` env)
+- `dns-exfil` — resolves a `*.attacker-c2.example` look-alike host
+- `capability-use` — `chown(/etc/hostname,0,0)` (CAP_CHOWN)
+- `mount-attempt` — `mount -t tmpfs none /mnt`
+- `attack-chain` — ordered exec → capability → secret → egress kill chain
+
+### Scenario console (`/control/scenarios/*`) — the test contract
+
+The embedded UI at `/` is now a scenario console. Every Security
+Center / Insights capability has exactly one scenario: what the
+harness does, what Komuta should do, and **where in Komuta.UI to
+verify it**. Categories:
+
+- `insights` (5) — L7 baseline, latency regression, 5xx burn, path
+  clustering, deploy-impact
+- `security-native` (10) — the cluster-native triggers above, wrapped
+  with expected-result + UI-location metadata
+- `security-ingest` (6, **M2M**) — synthetic runtime NDJSON
+  (Tetragon/KubeArmor/Hubble), KubeArmor observations→finding,
+  collector decay, synthetic-attack trigger
+- `supply-chain` (4, **M2M**) — Tekton build-artifact ingest
+  (SBOM / scan / signature / failure → WORM 40-43)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/control/scenarios` | full catalog + last-run status + ingest wiring |
+| GET | `/control/scenarios/{id}` | one scenario + its last run |
+| POST | `/control/scenarios/{id}/run` | run it; returns last-run result |
+| GET | `/control/ingest-status` | M2M wiring health |
+
+### M2M ingest config (category-b scenarios)
+
+`security-ingest` + `supply-chain` scenarios POST synthetic payloads
+to the real backend ingest endpoints, so the harness needs a
+machine token (OAuth2 `client_credentials`, same as the cluster's
+`komuta-security-agent`). Set via env — when unset these scenarios
+**skip cleanly** with a "configure these env vars" message; the
+cluster-native + Insights scenarios still work without any of it.
+
+| Env | Purpose |
+|---|---|
+| `KOMUTA_AUTH_URL` | e.g. `https://auth.devopszon.com` |
+| `KOMUTA_API_BASE` | e.g. `https://komuta-api-xxxx.edge-4.komuta.app` |
+| `KOMUTA_CLIENT_ID` | OAuth client — for runtime ingest MUST be the cluster's security-agent client (backend resolves cluster from `client_id`) |
+| `KOMUTA_CLIENT_SECRET` | client secret |
+| `KOMUTA_CLUSTER_ID` | cluster UUID — sent as `X-Cluster-Id` |
+| `KOMUTA_SERVICE_ID` | this app's ProjectRepoService id — targets observations / synthetic-attacks |
+| `KOMUTA_SCOPE` | optional, default `DevOpsZon` |
+| `HONEY_PATH` | optional, overrides the honey-path trigger target |
+| `SYNTHETIC_SCENARIO_ID` | optional, synthetic-attack scenario id |
 
 ### Health
 
@@ -111,8 +163,12 @@ A reference standalone manifest is in [`deploy/komuta-service.yaml`](deploy/komu
 ├── handlers_control.go  # /control/* fault & traffic endpoints
 ├── faults.go            # injection state, thread-safe rule store
 ├── traffic.go           # synthetic traffic generator
-├── security.go          # KubeArmor / AppArmor trigger handlers
-├── ui/index.html        # embedded control panel UI
+├── security.go          # cluster-native syscall/network triggers
+├── auth.go              # OAuth2 client_credentials M2M token manager
+├── ingest.go            # synthetic NDJSON/JSON ingest builders + POST
+├── scenarios.go         # the scenario catalog (= the test contract)
+├── handlers_scenario.go # /control/scenarios catalog/run/status
+├── ui/index.html        # embedded scenario console UI
 ├── deploy/              # sample k8s manifests
 └── Dockerfile           # multi-stage Go → alpine runtime
 ```

@@ -36,6 +36,29 @@ spec:
             #   else    → clean baseline (faults must be injected from UI)
             - name: APP_VERSION
               value: "v0.0.0-dev"
+            # ── M2M ingest (category-b security-ingest + supply-chain
+            #    scenarios). Unset = those scenarios skip cleanly;
+            #    cluster-native + Insights scenarios still work. For
+            #    runtime ingest, KOMUTA_CLIENT_ID/SECRET MUST be the
+            #    cluster's komuta-security-agent OAuth client so the
+            #    backend resolves client_id -> this cluster. Keep the
+            #    secret in a Secret, not inline. ────────────────────
+            # - name: KOMUTA_AUTH_URL
+            #   value: "https://auth.devopszon.com"
+            # - name: KOMUTA_API_BASE
+            #   value: "https://komuta-api-xxxx.edge-4.komuta.app"
+            # - name: KOMUTA_CLUSTER_ID
+            #   value: "00000000-0000-0000-0000-000000000000"
+            # - name: KOMUTA_SERVICE_ID
+            #   value: "00000000-0000-0000-0000-000000000000"
+            # - name: KOMUTA_CLIENT_ID
+            #   valueFrom:
+            #     secretKeyRef: { name: komuta-test-app-m2m, key: clientId }
+            # - name: KOMUTA_CLIENT_SECRET
+            #   valueFrom:
+            #     secretKeyRef: { name: komuta-test-app-m2m, key: clientSecret }
+            # - name: HONEY_PATH
+            #   value: "/var/run/secrets/komuta-honey-token"
           livenessProbe:
             httpGet:
               path: /healthz

@@ -3,463 +3,172 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>komuta-test-app — control panel</title>
+  <title>komuta-test-app — scenario console</title>
   <style>
-    :root {
-      --bg: #0f1117;
-      --panel: #171a22;
-      --panel-2: #1f242e;
-      --border: #2a2f3a;
-      --text: #e6e8ee;
-      --muted: #8a90a0;
-      --primary: #5a8dee;
-      --rose: #f06b6b;
-      --emerald: #4ad295;
-      --amber: #f0a93b;
+    :root{
+      --bg:#0f1117;--panel:#171a22;--panel-2:#1f242e;--border:#2a2f3a;
+      --text:#e6e8ee;--muted:#8a90a0;--primary:#5a8dee;--rose:#f06b6b;
+      --emerald:#4ad295;--amber:#f0a93b;--violet:#9b7bf0;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 13px;
-      line-height: 1.5;
-    }
-    header {
-      padding: 12px 20px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: var(--panel);
-    }
-    header h1 { margin: 0; font-size: 14px; font-weight: 600; }
-    header .ver {
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 11px;
-      color: var(--muted);
-      background: var(--panel-2);
-      padding: 2px 8px;
-      border-radius: 4px;
-    }
-    main {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 16px;
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 12px;
-    }
-    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
-    section {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
-    }
-    section h2 {
-      margin: 0 0 10px 0;
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-    }
-    .full { grid-column: 1 / -1; }
-    label {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 4px;
-      margin-top: 8px;
-    }
-    select, input, button {
-      font-family: inherit;
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      width: 100%;
-    }
-    button {
-      cursor: pointer;
-      font-weight: 500;
-      width: auto;
-    }
-    button.primary { background: var(--primary); color: white; border-color: var(--primary); }
-    button.danger { background: var(--rose); color: white; border-color: var(--rose); }
-    button.ghost { background: transparent; }
-    button:hover { filter: brightness(1.1); }
-    .row { display: flex; gap: 8px; align-items: end; }
-    .row > * { flex: 1; }
-    .actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 8px;
-      border-radius: 99px;
-      font-size: 10px;
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-    }
-    .pill.ok { color: var(--emerald); border-color: rgba(74,210,149,0.3); }
-    .pill.bad { color: var(--rose); border-color: rgba(240,107,107,0.3); }
-    .pill.warn { color: var(--amber); border-color: rgba(240,169,59,0.3); }
-    .stat {
-      display: flex;
-      justify-content: space-between;
-      padding: 6px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .stat:last-child { border-bottom: none; }
-    .stat .k { color: var(--muted); }
-    .stat .v { font-family: ui-monospace, SFMono-Regular, monospace; }
-    .rule {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 8px;
-      background: var(--panel-2);
-      border-radius: 4px;
-      margin-bottom: 6px;
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 11px;
-    }
-    .empty {
-      color: var(--muted);
-      font-size: 11px;
-      font-style: italic;
-      padding: 8px 0;
-    }
-    .sec-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 8px;
-    }
-    .sec-trigger {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-      cursor: pointer;
-      text-align: left;
-      width: 100%;
-    }
-    .sec-trigger:hover { border-color: var(--rose); }
-    .sec-trigger .t { font-weight: 600; font-size: 12px; }
-    .sec-trigger .d { color: var(--muted); font-size: 11px; margin-top: 2px; }
-    .sec-trigger .verdict {
-      margin-top: 8px;
-      padding: 4px 6px;
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 10px;
-      background: var(--bg);
-      max-height: 80px;
-      overflow: auto;
-      word-break: break-all;
-    }
-    .toast {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 12px;
-      max-width: 360px;
-      box-shadow: 0 6px 24px rgba(0,0,0,0.4);
-      opacity: 0;
-      transition: opacity 0.2s;
-      pointer-events: none;
-    }
-    .toast.show { opacity: 1; }
-    code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+      background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+    header{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;
+      align-items:center;gap:12px;background:var(--panel);position:sticky;top:0;z-index:10}
+    header h1{margin:0;font-size:14px;font-weight:600}
+    .tag{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;color:var(--muted);
+      background:var(--panel-2);padding:2px 8px;border-radius:4px}
+    main{max-width:1180px;margin:0 auto;padding:16px}
+    .banner{border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;
+      font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .banner.ok{border-color:rgba(74,210,149,.35);background:rgba(74,210,149,.08)}
+    .banner.warn{border-color:rgba(240,169,59,.35);background:rgba(240,169,59,.08)}
+    .banner code{font-family:ui-monospace,monospace;font-size:11px;color:var(--amber)}
+    h2.cat{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
+      color:var(--muted);margin:22px 0 10px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px;
+      display:flex;flex-direction:column;gap:8px}
+    .card .top{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+    .card .name{font-weight:600;font-size:13px}
+    .dot{width:9px;height:9px;border-radius:50%;background:var(--border);flex:none;margin-top:5px}
+    .dot.ok{background:var(--emerald)}.dot.bad{background:var(--rose)}
+    .dot.run{background:var(--amber);animation:pulse 1s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .meta{font-size:11.5px;color:var(--muted)}
+    .meta b{color:var(--text);font-weight:600}
+    .ui{font-size:11.5px;color:var(--primary);border-left:2px solid var(--primary);
+      padding-left:8px;background:rgba(90,141,238,.06)}
+    .row{display:flex;gap:8px;align-items:center;margin-top:4px}
+    button{cursor:pointer;font-family:inherit;font-size:12px;font-weight:500;padding:6px 14px;
+      border-radius:4px;border:1px solid var(--border);background:var(--primary);color:#fff}
+    button.ghost{background:var(--panel-2);color:var(--text)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .result{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--muted);
+      background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:6px 8px;
+      white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:auto;display:none}
+    .result.show{display:block}
+    .pill{font-size:10px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);color:var(--muted)}
+    .pill.m2m{color:var(--violet);border-color:rgba(155,123,240,.4)}
+    .lastrun{font-size:10.5px;color:var(--muted)}
+    .toolbar{display:flex;gap:8px;margin-left:auto}
   </style>
 </head>
 <body>
-
-<header>
-  <h1>komuta-test-app</h1>
-  <span class="ver" id="ver">…</span>
-  <span class="pill" id="trafficPill">traffic: idle</span>
-  <span style="margin-left:auto;color:var(--muted);font-size:11px">
-    Inject faults &amp; generate load to exercise Komuta Insights / Security.
-  </span>
-</header>
-
-<main>
-
-  <!-- ── 1. Status ──────────────────────────────────────────────────── -->
-  <section>
-    <h2>Status</h2>
-    <div class="stat"><span class="k">Version</span><span class="v" id="sVersion">—</span></div>
-    <div class="stat"><span class="k">Hostname</span><span class="v" id="sHost">—</span></div>
-    <div class="stat"><span class="k">Uptime</span><span class="v" id="sUptime">—</span></div>
-    <div class="stat"><span class="k">Goroutines</span><span class="v" id="sGoroutines">—</span></div>
-    <div class="stat"><span class="k">Active latency rules</span><span class="v" id="sLatRules">0</span></div>
-    <div class="stat"><span class="k">Active error rules</span><span class="v" id="sErrRules">0</span></div>
-    <div class="stat"><span class="k">Traffic gen RPS</span><span class="v" id="sRps">0</span></div>
-  </section>
-
-  <!-- ── 2. Fault injection ──────────────────────────────────────────── -->
-  <section>
-    <h2>Fault injection</h2>
-
-    <label>Endpoint</label>
-    <select id="faultPattern"></select>
-
-    <div class="row">
-      <div>
-        <label>Add latency (ms)</label>
-        <input type="number" id="latMs" value="500" min="1" max="10000">
-      </div>
-      <div>
-        <label>Duration (sec, 0=∞)</label>
-        <input type="number" id="latDur" value="0" min="0" max="3600">
-      </div>
+  <header>
+    <h1>komuta-test-app</h1>
+    <span class="tag" id="ver">…</span>
+    <span class="tag" id="svc"></span>
+    <div class="toolbar">
+      <button class="ghost" onclick="refresh()">↻ Refresh</button>
     </div>
-    <div class="actions">
-      <button class="primary" onclick="injectLatency()">Inject latency</button>
-    </div>
-
-    <div class="row" style="margin-top:14px">
-      <div>
-        <label>Error rate (0-1)</label>
-        <input type="number" id="errRate" value="0.3" min="0.01" max="1" step="0.05">
-      </div>
-      <div>
-        <label>HTTP status</label>
-        <input type="number" id="errStatus" value="500" min="400" max="599">
-      </div>
-      <div>
-        <label>Duration (sec)</label>
-        <input type="number" id="errDur" value="0" min="0" max="3600">
-      </div>
-    </div>
-    <div class="actions">
-      <button class="primary" onclick="injectErrors()">Inject errors</button>
-      <button class="danger" onclick="clearFaults()">Clear all faults</button>
-    </div>
-
-    <h2 style="margin-top:14px">Active rules</h2>
-    <div id="ruleList"><div class="empty">none</div></div>
-  </section>
-
-  <!-- ── 3. Traffic generator ────────────────────────────────────────── -->
-  <section>
-    <h2>Traffic generator</h2>
-    <p style="margin:0 0 10px 0;color:var(--muted);font-size:11px">
-      Fires synthetic load against this same process so Insights gets data
-      without an external loadtest tool.
-    </p>
-
-    <label>Target RPS</label>
-    <input type="number" id="genRps" value="20" min="1" max="500">
-
-    <label>Duration (sec, 0=∞)</label>
-    <input type="number" id="genDur" value="0" min="0" max="3600">
-
-    <div class="actions">
-      <button class="primary" onclick="startTraffic()">Start</button>
-      <button class="danger" onclick="stopTraffic()">Stop</button>
-    </div>
-
-    <h2 style="margin-top:14px">Default mix</h2>
-    <div id="mixList" style="font-family:ui-monospace,monospace;font-size:11px;color:var(--muted)">…</div>
-  </section>
-
-  <!-- ── 4. Security triggers ────────────────────────────────────────── -->
-  <section class="full">
-    <h2>Security violation triggers</h2>
-    <p style="margin:0 0 10px 0;color:var(--muted);font-size:11px">
-      Each button attempts a single syscall pattern that a tightened KubeArmor /
-      AppArmor policy would block. The verdict shows whether the action ran or
-      was denied — both are useful test signal.
-    </p>
-    <div class="sec-grid" id="secGrid"></div>
-  </section>
-
-</main>
-
-<div class="toast" id="toast"></div>
+  </header>
+  <main>
+    <div id="banner" class="banner">Loading…</div>
+    <div id="cats"></div>
+  </main>
 
 <script>
-const SECURITY_TRIGGERS = [
-  { key: 'exec-shell',     title: 'Exec shell',     desc: 'sh -c "id; uname -a" — process-block target.' },
-  { key: 'read-secret',    title: 'Read /etc/shadow', desc: 'Sensitive-file read.' },
-  { key: 'install-tool',   title: 'Install tool',   desc: 'apk / apt-get — package manager invocation.' },
-  { key: 'file-tamper',    title: 'Tamper /etc',    desc: 'Write to /etc/passwd.injected.' },
-  { key: 'network-egress', title: 'Egress example.com', desc: 'External HTTP without allow-list.' },
-];
+const CAT_LABELS = {
+  "insights":        "Insights — L7 traffic & fault scenarios",
+  "security-native": "Security · cluster-native (real syscalls → KubeArmor/Tetragon → agent)",
+  "security-ingest": "Security · direct synthetic ingest (M2M)",
+  "supply-chain":    "Supply chain · Tekton build-artifact ingest (M2M)",
+};
+const CAT_ORDER = ["insights","security-native","security-ingest","supply-chain"];
+let STATE = {scenarios:[], ingestReady:false, missingEnv:[]};
 
-async function api(method, path, body) {
-  const res = await fetch(path, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await res.text();
-  let data; try { data = JSON.parse(text); } catch { data = { raw: text }; }
-  if (!res.ok) throw new Error(data.error || res.statusText);
-  return data;
+async function refresh(){
+  const r = await fetch('/control/scenarios');
+  STATE = await r.json();
+  document.getElementById('ver').textContent = STATE.version || '';
+  document.getElementById('svc').textContent =
+    STATE.serviceId ? 'svc='+STATE.serviceId.slice(0,8) : 'no KOMUTA_SERVICE_ID';
+  renderBanner();
+  renderCats();
 }
 
-function toast(msg, ms = 2500) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toast._tid);
-  toast._tid = setTimeout(() => t.classList.remove('show'), ms);
-}
-
-async function refreshState() {
-  try {
-    const [state, ready] = await Promise.all([
-      api('GET', '/control/state'),
-      api('GET', '/readyz'),
-    ]);
-    document.getElementById('ver').textContent = state.version;
-    document.getElementById('sVersion').textContent = state.version;
-    document.getElementById('sHost').textContent = ready.hostname || '—';
-    document.getElementById('sUptime').textContent = ready.uptimeSec + 's';
-    document.getElementById('sGoroutines').textContent = ready.goRoutines;
-
-    // populate endpoint select once
-    const sel = document.getElementById('faultPattern');
-    if (sel.options.length === 0) {
-      const all = ['*'].concat(state.endpoints.sort());
-      for (const e of all) {
-        const opt = document.createElement('option');
-        opt.value = e;
-        opt.textContent = e;
-        sel.appendChild(opt);
-      }
-    }
-
-    // active rules
-    const lats = state.faults.latency || [];
-    const errs = state.faults.errors || [];
-    document.getElementById('sLatRules').textContent = lats.length;
-    document.getElementById('sErrRules').textContent = errs.length;
-
-    const rl = document.getElementById('ruleList');
-    if (lats.length === 0 && errs.length === 0) {
-      rl.innerHTML = '<div class="empty">none</div>';
-    } else {
-      rl.innerHTML = '';
-      for (const r of lats) {
-        const d = document.createElement('div');
-        d.className = 'rule';
-        d.innerHTML = `<span>${r.pattern}</span><span class="pill warn">+${r.addMs}ms</span>`;
-        rl.appendChild(d);
-      }
-      for (const r of errs) {
-        const d = document.createElement('div');
-        d.className = 'rule';
-        d.innerHTML = `<span>${r.pattern}</span><span class="pill bad">${Math.round(r.rate*100)}% → ${r.status}</span>`;
-        rl.appendChild(d);
-      }
-    }
-
-    // traffic generator
-    const tg = state.trafficGenerator || {};
-    const tp = document.getElementById('trafficPill');
-    if (tg.running) {
-      tp.textContent = `traffic: ${tg.rps} RPS`;
-      tp.classList.add('ok'); tp.classList.remove('bad');
-      document.getElementById('sRps').textContent = tg.rps;
-    } else {
-      tp.textContent = 'traffic: idle';
-      tp.classList.remove('ok', 'bad');
-      document.getElementById('sRps').textContent = '0';
-    }
-
-    // default mix
-    document.getElementById('mixList').innerHTML =
-      [...new Set(state.defaultMix)].map(e => `<div>• ${e}</div>`).join('');
-  } catch (e) {
-    toast('refresh failed: ' + e.message);
+function renderBanner(){
+  const b = document.getElementById('banner');
+  if (STATE.ingestReady){
+    b.className='banner ok';
+    b.innerHTML='<b>M2M ingest configured</b> — direct synthetic ingest + supply-chain scenarios are armed.';
+  } else {
+    b.className='banner warn';
+    b.innerHTML='<b>M2M ingest NOT configured.</b> Cluster-native security + Insights scenarios still work. '+
+      'To arm the rest, set: '+ (STATE.missingEnv||[]).map(e=>'<code>'+e+'</code>').join(' ');
   }
 }
 
-async function injectLatency() {
-  const pattern = document.getElementById('faultPattern').value;
-  const ms = parseInt(document.getElementById('latMs').value, 10);
-  const durationSec = parseInt(document.getElementById('latDur').value, 10) || 0;
-  try {
-    await api('POST', '/control/inject-latency', { pattern, ms, durationSec });
-    toast(`+${ms}ms injected on ${pattern}`);
-    refreshState();
-  } catch (e) { toast('inject failed: ' + e.message); }
+function fmtResult(lr){
+  if(!lr) return '';
+  try { return JSON.stringify(lr.result, null, 2); } catch { return String(lr.result); }
 }
 
-async function injectErrors() {
-  const pattern = document.getElementById('faultPattern').value;
-  const rate = parseFloat(document.getElementById('errRate').value);
-  const status = parseInt(document.getElementById('errStatus').value, 10);
-  const durationSec = parseInt(document.getElementById('errDur').value, 10) || 0;
-  try {
-    await api('POST', '/control/inject-errors', { pattern, rate, status, durationSec });
-    toast(`${Math.round(rate*100)}% → ${status} on ${pattern}`);
-    refreshState();
-  } catch (e) { toast('inject failed: ' + e.message); }
-}
-
-async function clearFaults() {
-  await api('POST', '/control/clear-faults', {});
-  toast('all faults cleared');
-  refreshState();
-}
-
-async function startTraffic() {
-  const rps = parseInt(document.getElementById('genRps').value, 10);
-  const durationSec = parseInt(document.getElementById('genDur').value, 10) || 0;
-  await api('POST', '/control/start-traffic', { rps, durationSec });
-  toast(`traffic generator started @ ${rps} RPS`);
-  refreshState();
-}
-
-async function stopTraffic() {
-  await api('POST', '/control/stop-traffic', {});
-  toast('traffic generator stopped');
-  refreshState();
-}
-
-function renderSecurityGrid() {
-  const grid = document.getElementById('secGrid');
-  grid.innerHTML = '';
-  for (const t of SECURITY_TRIGGERS) {
-    const btn = document.createElement('button');
-    btn.className = 'sec-trigger';
-    btn.innerHTML = `<div class="t">${t.title}</div><div class="d">${t.desc}</div>
-                     <div class="verdict" id="v-${t.key}">click to fire</div>`;
-    btn.onclick = () => fireSecurity(t.key);
-    grid.appendChild(btn);
+function renderCats(){
+  const wrap = document.getElementById('cats');
+  wrap.innerHTML='';
+  for(const cat of CAT_ORDER){
+    const items = STATE.scenarios.filter(s=>s.category===cat);
+    if(!items.length) continue;
+    const h = document.createElement('h2'); h.className='cat'; h.textContent=CAT_LABELS[cat]||cat;
+    wrap.appendChild(h);
+    const g = document.createElement('div'); g.className='grid';
+    for(const s of items) g.appendChild(card(s));
+    wrap.appendChild(g);
   }
 }
 
-async function fireSecurity(key) {
-  const v = document.getElementById('v-' + key);
-  v.textContent = 'firing…';
-  try {
-    const r = await api('POST', '/control/security/' + key, {});
-    const cls = r.verdict === 'denied' ? 'pill ok' : 'pill bad';
-    v.innerHTML = `<span class="${cls}">${r.verdict.toUpperCase()}</span> ${r.action}<br>${r.output || ''}`;
-  } catch (e) {
-    v.textContent = 'error: ' + e.message;
-  }
+function card(s){
+  const lr = s.lastRun;
+  const el = document.createElement('div'); el.className='card'; el.id='card-'+s.id;
+  let dotCls='dot';
+  if(lr) dotCls += lr.ok ? ' ok' : ' bad';
+  const lastTxt = lr ? ('last run '+new Date(lr.endedAt).toLocaleTimeString()+(lr.ok?' · OK':' · check')) : 'not run yet';
+  el.innerHTML = `
+    <div class="top">
+      <div>
+        <div class="name">${esc(s.name)} ${s.needsM2M?'<span class="pill m2m">M2M</span>':''}</div>
+        <div class="lastrun" id="lr-${s.id}">${lastTxt}</div>
+      </div>
+      <div class="${dotCls}" id="dot-${s.id}"></div>
+    </div>
+    <div class="meta"><b>Does:</b> ${esc(s.description)}</div>
+    <div class="meta"><b>Expect:</b> ${esc(s.expected)}</div>
+    <div class="ui">${esc(s.komutaUi)}</div>
+    <div class="row">
+      <button id="btn-${s.id}" onclick="run('${s.id}')">Run scenario</button>
+      <button class="ghost" onclick="toggle('${s.id}')">Result</button>
+    </div>
+    <div class="result" id="res-${s.id}">${esc(fmtResult(lr))}</div>`;
+  return el;
 }
 
-renderSecurityGrid();
-refreshState();
-setInterval(refreshState, 5000);
+function esc(x){ return String(x==null?'':x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function toggle(id){ document.getElementById('res-'+id).classList.toggle('show'); }
+
+async function run(id){
+  const btn=document.getElementById('btn-'+id), dot=document.getElementById('dot-'+id);
+  btn.disabled=true; dot.className='dot run';
+  try{
+    const r=await fetch('/control/scenarios/'+id+'/run',{method:'POST'});
+    const v=await r.json();
+    const lr=v.lastRun;
+    dot.className='dot'+(lr? (lr.ok?' ok':' bad'):'');
+    document.getElementById('lr-'+id).textContent =
+      lr ? ('last run '+new Date(lr.endedAt).toLocaleTimeString()+(lr.ok?' · OK':' · check')) : 'no result';
+    const res=document.getElementById('res-'+id);
+    res.textContent=fmtResult(lr); res.classList.add('show');
+  }catch(e){
+    dot.className='dot bad';
+    const res=document.getElementById('res-'+id);
+    res.textContent='request failed: '+e; res.classList.add('show');
+  }finally{ btn.disabled=false; }
+}
+
+refresh();
+setInterval(refresh, 20000);
 </script>
 </body>
 </html>

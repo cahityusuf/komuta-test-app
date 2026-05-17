@@ -54,11 +54,18 @@ func main() {
 	// (or known-slow) baseline without manual setup.
 	applyVersionPresets(AppVersion)
 
+	// M2M token manager + scenario catalog must exist before routes
+	// are registered so the catalog handler can report ingest wiring
+	// status on the very first request.
+	initTokenManager()
+	buildScenarios()
+
 	mux := http.NewServeMux()
 
 	registerHealthRoutes(mux)
 	registerAPIRoutes(mux)
 	registerControlRoutes(mux)
+	registerScenarioRoutes(mux)
 	registerUIRoutes(mux)
 
 	srv := &http.Server{
