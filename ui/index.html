@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,20 +14,62 @@
     body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
       background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
     header{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;
-      align-items:center;gap:12px;background:var(--panel);position:sticky;top:0;z-index:10}
+      align-items:center;gap:12px;background:var(--panel);position:sticky;top:0;z-index:20}
     header h1{margin:0;font-size:14px;font-weight:600}
     .tag{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;color:var(--muted);
       background:var(--panel-2);padding:2px 8px;border-radius:4px}
-    main{max-width:1180px;margin:0 auto;padding:16px}
+    .toolbar{display:flex;gap:8px;margin-left:auto;align-items:center}
+    .langsw{display:flex;gap:4px}
+    .langsw button{font-size:11px;padding:3px 9px;background:var(--panel-2);
+      border:1px solid var(--border);color:var(--muted);border-radius:4px}
+    .langsw button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+    /* layout: sticky sidebar + scrollable content */
+    .layout{display:flex;align-items:flex-start;gap:0;max-width:1320px;margin:0 auto}
+    aside.nav{position:sticky;top:49px;align-self:flex-start;width:240px;flex:none;
+      height:calc(100vh - 49px);overflow:auto;border-right:1px solid var(--border);
+      padding:14px 12px;background:var(--panel)}
+    .nav h3{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+      color:var(--muted);margin:14px 6px 6px}
+    .nav h3:first-child{margin-top:0}
+    .navlink{display:flex;justify-content:space-between;align-items:center;gap:8px;
+      padding:6px 8px;border-radius:5px;cursor:pointer;color:var(--text);font-size:12px}
+    .navlink:hover{background:var(--panel-2)}
+    .navlink.on{background:rgba(90,141,238,.14);color:var(--primary);font-weight:600}
+    .navlink .cnt{font-size:10.5px;color:var(--muted);background:var(--bg);
+      border:1px solid var(--border);border-radius:9px;padding:0 6px;min-width:20px;text-align:center}
+    .chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 4px 2px}
+    .chip{font-size:10.5px;padding:3px 9px;border-radius:11px;border:1px solid var(--border);
+      background:var(--panel-2);color:var(--muted);cursor:pointer}
+    .chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .chip.eng-KubeArmor.on{background:var(--rose);border-color:var(--rose)}
+    .chip.eng-Tetragon.on{background:var(--primary);border-color:var(--primary)}
+    .chip.eng-Hubble.on{background:var(--emerald);border-color:var(--emerald);color:#0f1117}
+    .chip.eng-Mixed.on{background:var(--violet);border-color:var(--violet)}
+
+    main{flex:1;min-width:0;padding:16px 20px;max-width:1080px}
+    .controls{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+    .search{flex:1;min-width:200px;position:relative}
+    .search input{width:100%;padding:8px 30px 8px 12px;background:var(--panel);
+      border:1px solid var(--border);border-radius:6px;color:var(--text);font:inherit;font-size:13px}
+    .search input:focus{outline:none;border-color:var(--primary)}
+    .search .x{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+      color:var(--muted);cursor:pointer;font-size:14px;display:none}
+    .search.has .x{display:block}
+    .count{font-size:11.5px;color:var(--muted);white-space:nowrap}
     .banner{border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;
       font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
     .banner.ok{border-color:rgba(74,210,149,.35);background:rgba(74,210,149,.08)}
     .banner.warn{border-color:rgba(240,169,59,.35);background:rgba(240,169,59,.08)}
     .banner code{font-family:ui-monospace,monospace;font-size:11px;color:var(--amber)}
     h2.cat{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
-      color:var(--muted);margin:22px 0 10px}
+      color:var(--muted);margin:22px 0 10px;scroll-margin-top:58px;
+      display:flex;align-items:center;gap:8px}
+    h2.cat .c{font-size:10.5px;color:var(--muted);background:var(--panel-2);
+      border:1px solid var(--border);border-radius:9px;padding:0 7px;font-weight:600}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    @media(max-width:900px){.grid{grid-template-columns:1fr}}
+    @media(max-width:1100px){.grid{grid-template-columns:1fr}}
+    .empty{padding:40px 10px;text-align:center;color:var(--muted);font-size:13px}
     .card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px;
       display:flex;flex-direction:column;gap:8px}
     .card .top{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
@@ -52,11 +94,6 @@
     .pill{font-size:10px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);color:var(--muted)}
     .pill.m2m{color:var(--violet);border-color:rgba(155,123,240,.4)}
     .lastrun{font-size:10.5px;color:var(--muted)}
-    .toolbar{display:flex;gap:8px;margin-left:auto;align-items:center}
-    .langsw{display:flex;gap:4px}
-    .langsw button{font-size:11px;padding:3px 9px;background:var(--panel-2);
-      border:1px solid var(--border);color:var(--muted);border-radius:4px}
-    .langsw button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
     .eng{font-size:10px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);
       font-weight:600;flex:none}
     .eng.KubeArmor{color:var(--rose);border-color:rgba(240,107,107,.4);background:rgba(240,107,107,.07)}
@@ -70,10 +107,19 @@
     .plain .pf .val{font-size:11.5px;color:var(--text)}
     details.tech summary{font-size:10.5px;color:var(--muted);cursor:pointer;margin-top:2px}
     details.tech .meta,details.tech .ui{margin-top:6px}
+    .navtoggle{display:none}
+    @media(max-width:820px){
+      aside.nav{position:fixed;left:0;top:49px;z-index:15;transform:translateX(-100%);
+        transition:transform .2s;box-shadow:2px 0 12px rgba(0,0,0,.4)}
+      aside.nav.open{transform:translateX(0)}
+      .navtoggle{display:inline-block}
+      main{max-width:none}
+    }
   </style>
 </head>
 <body>
   <header>
+    <button class="ghost navtoggle" onclick="document.querySelector('aside.nav').classList.toggle('open')">☰</button>
     <h1>komuta-test-app</h1>
     <span class="tag" id="ver">…</span>
     <span class="tag" id="svc"></span>
@@ -85,18 +131,36 @@
       <button class="ghost" id="btnRefresh" onclick="refresh()">↻ Refresh</button>
     </div>
   </header>
-  <main>
-    <div id="banner" class="banner">Loading…</div>
-    <div id="cats"></div>
-  </main>
+
+  <div class="layout">
+    <aside class="nav">
+      <h3 id="navCatTitle">Kategoriler</h3>
+      <div id="navCats"></div>
+      <h3 id="navEngTitle">Motor</h3>
+      <div class="chips" id="navEngines"></div>
+    </aside>
+    <main>
+      <div class="controls">
+        <div class="search" id="searchWrap">
+          <input id="q" type="search" autocomplete="off" placeholder="Senaryo ara…"
+                 oninput="onSearch(this.value)">
+          <span class="x" onclick="clearSearch()">✕</span>
+        </div>
+        <span class="count" id="count"></span>
+      </div>
+      <div id="banner" class="banner">Loading…</div>
+      <div id="cats"></div>
+    </main>
+  </div>
 
 <script>
 const CAT_ORDER = ["insights","security-native","security-ingest","supply-chain"];
+const ENGINES = ["Tetragon","KubeArmor","Hubble","Mixed"];
 
-// Locale is server-decided (Turkish default); honour a saved override.
 let LANG = localStorage.getItem('komuta-test-lang') || '';
 let UI = {};
 let STATE = {scenarios:[], ingestReady:false, missingEnv:[]};
+let FILTER = { q:'', engine:'', category:'' };  // '' = all
 
 function t(key, fb){ return (UI && UI[key]) || fb || key; }
 function langQS(){ return LANG ? ('?lang='+encodeURIComponent(LANG)) : ''; }
@@ -113,6 +177,9 @@ async function loadI18n(){
   document.getElementById('btnRefresh').textContent = '↻ ' + t('refresh');
   document.getElementById('lang-tr').classList.toggle('on', LANG==='tr');
   document.getElementById('lang-en').classList.toggle('on', LANG==='en');
+  document.getElementById('q').placeholder = t('search.placeholder','Search scenarios…');
+  document.getElementById('navCatTitle').textContent = t('nav.categories','Categories');
+  document.getElementById('navEngTitle').textContent = t('nav.engine','Engine');
 }
 
 async function setLang(l){
@@ -129,7 +196,8 @@ async function refresh(){
   document.getElementById('svc').textContent =
     STATE.serviceId ? 'svc='+STATE.serviceId.slice(0,8) : 'no KOMUTA_SERVICE_ID';
   renderBanner();
-  renderCats();
+  renderNav();
+  render();
 }
 
 function renderBanner(){
@@ -144,37 +212,100 @@ function renderBanner(){
   }
 }
 
-function fmtResult(lr){
-  if(!lr) return '';
-  try { return JSON.stringify(lr.result, null, 2); } catch { return String(lr.result); }
+// ── filtering ────────────────────────────────────────────────────
+function matches(s){
+  if(FILTER.engine && (s.engine||'') !== FILTER.engine) return false;
+  if(FILTER.category && s.category !== FILTER.category) return false;
+  if(FILTER.q){
+    const i = s.i18n || {};
+    const hay = [s.id, s.name, i.name, i.purpose, i.impact, i.threat,
+                 s.description, s.expected, s.engine, s.category]
+      .filter(Boolean).join(' ').toLowerCase();
+    if(!hay.includes(FILTER.q)) return false;
+  }
+  return true;
 }
+function visible(){ return STATE.scenarios.filter(matches); }
 
-function lastRunText(lr){
-  if(!lr) return t('run.notRun');
-  const when = new Date(lr.endedAt).toLocaleTimeString();
-  return t('run.last')+' '+when+' · '+(lr.ok? t('run.ok') : t('run.check'));
+function onSearch(v){
+  FILTER.q = v.trim().toLowerCase();
+  document.getElementById('searchWrap').classList.toggle('has', !!FILTER.q);
+  render();
 }
+function clearSearch(){ document.getElementById('q').value=''; onSearch(''); }
+function setCat(c){ FILTER.category = (FILTER.category===c?'':c); renderNav(); render(); }
+function setEng(e){ FILTER.engine = (FILTER.engine===e?'':e); renderNav(); render(); }
 
-function renderCats(){
-  const wrap = document.getElementById('cats');
-  wrap.innerHTML='';
+// ── sidebar ──────────────────────────────────────────────────────
+function renderNav(){
+  const all = STATE.scenarios;
+  const nc = document.getElementById('navCats');
+  nc.innerHTML='';
+  const allLink = document.createElement('div');
+  allLink.className='navlink'+(FILTER.category===''?' on':'');
+  allLink.innerHTML=`<span>${esc(t('nav.allCats','All categories'))}</span><span class="cnt">${all.length}</span>`;
+  allLink.onclick=()=>setCat('');
+  nc.appendChild(allLink);
   for(const cat of CAT_ORDER){
-    const items = STATE.scenarios.filter(s=>s.category===cat);
+    const n = all.filter(s=>s.category===cat).length;
+    if(!n) continue;
+    const el=document.createElement('div');
+    el.className='navlink'+(FILTER.category===cat?' on':'');
+    el.innerHTML=`<span>${esc(t('cat.'+cat,cat))}</span><span class="cnt">${n}</span>`;
+    el.onclick=()=>{ setCat(cat);
+      const h=document.getElementById('sec-'+cat); if(h) h.scrollIntoView({behavior:'smooth',block:'start'}); };
+    nc.appendChild(el);
+  }
+  const ne=document.getElementById('navEngines');
+  ne.innerHTML='';
+  const mkChip=(val,label,cls)=>{
+    const c=document.createElement('span');
+    c.className='chip '+(cls||'')+(FILTER.engine===val?' on':'');
+    c.textContent=label; c.onclick=()=>setEng(val); return c;
+  };
+  ne.appendChild(mkChip('', t('filter.allEngines','All'), ''));
+  for(const e of ENGINES){
+    const n=all.filter(s=>(s.engine||'')===e).length;
+    if(!n) continue;
+    ne.appendChild(mkChip(e, t('engine.'+e,e)+' ('+n+')', 'eng-'+e));
+  }
+}
+
+// ── main grid ────────────────────────────────────────────────────
+function render(){
+  const vis = visible();
+  document.getElementById('count').textContent =
+    vis.length + ' / ' + STATE.scenarios.length + ' ' + t('results.label','scenarios');
+  const wrap=document.getElementById('cats');
+  wrap.innerHTML='';
+  if(!vis.length){
+    wrap.innerHTML=`<div class="empty">${esc(t('noresults','No matching scenarios'))}</div>`;
+    return;
+  }
+  for(const cat of CAT_ORDER){
+    const items = vis.filter(s=>s.category===cat);
     if(!items.length) continue;
-    const h = document.createElement('h2'); h.className='cat';
-    h.textContent = t('cat.'+cat, cat);
+    const h=document.createElement('h2'); h.className='cat'; h.id='sec-'+cat;
+    h.innerHTML=`${esc(t('cat.'+cat,cat))} <span class="c">${items.length}</span>`;
     wrap.appendChild(h);
-    const g = document.createElement('div'); g.className='grid';
+    const g=document.createElement('div'); g.className='grid';
     for(const s of items) g.appendChild(card(s));
     wrap.appendChild(g);
   }
 }
 
+function fmtResult(lr){
+  if(!lr) return '';
+  try { return JSON.stringify(lr.result, null, 2); } catch { return String(lr.result); }
+}
+function lastRunText(lr){
+  if(!lr) return t('run.notRun');
+  const when = new Date(lr.endedAt).toLocaleTimeString();
+  return t('run.last')+' '+when+' · '+(lr.ok? t('run.ok') : t('run.check'));
+}
 function engineBadge(s){
   if(!s.engine) return '';
-  const label = t('engine.'+s.engine, s.engine);
-  const tip = t('engine.tip.'+s.engine, '');
-  return `<span class="eng ${esc(s.engine)}" title="${esc(tip)}">${esc(label)}</span>`;
+  return `<span class="eng ${esc(s.engine)}" title="${esc(t('engine.tip.'+s.engine,''))}">${esc(t('engine.'+s.engine,s.engine))}</span>`;
 }
 
 function card(s){
@@ -185,8 +316,6 @@ function card(s){
   let dotCls='dot';
   if(lr) dotCls += lr.ok ? ' ok' : ' bad';
 
-  // Plain-language block (the localized "why does this matter" overlay).
-  // Only render fields that exist for this scenario.
   let plain='';
   if(i.purpose||i.impact||i.threat){
     const pf=(lab,val)=> val ? `<div class="pf"><span class="lab">${esc(t(lab))}</span><span class="val">${esc(val)}</span></div>` : '';
