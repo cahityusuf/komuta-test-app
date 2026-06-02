@@ -72,6 +72,7 @@ func main() {
 	registerAPIRoutes(mux)
 	registerControlRoutes(mux)
 	registerScenarioRoutes(mux)
+	registerBandwidthRoutes(mux)
 	registerUIRoutes(mux)
 
 	srv := &http.Server{
