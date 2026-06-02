@@ -1,6 +1,17 @@
 {
   "ui": {
     "title": "komuta-test-app — senaryo konsolu",
+    "bw.title": "Bandwidth Testi",
+    "bw.desc": "İndirme = pod egress (Cilium BWM) · Yükleme = pod ingress (ingress-shaper). Ölçülen hız plana atanan limite sıkışmalıdır. Farklı node'dan / dışarıdan test et.",
+    "bw.size": "Boyut (MB)",
+    "bw.download": "İndirme",
+    "bw.upload": "Yükleme",
+    "bw.running": "Çalışıyor…",
+    "bw.error": "hata",
+    "bw.egress": "egress (indirme)",
+    "bw.ingress": "ingress (yükleme)",
+    "bw.server": "sunucu",
+    "bw.client": "istemci",
     "subtitle": "Her senaryo gerçek bir davranışı taklit eder, Komuta'nın ne yapması gerektiğini ve nerede doğrulanacağını söyler.",
     "refresh": "Yenile",
     "lang.label": "Dil",

@@ -1,6 +1,17 @@
 {
   "ui": {
     "title": "komuta-test-app — scenario console",
+    "bw.title": "Bandwidth Test",
+    "bw.desc": "Download = pod egress (Cilium BWM) · Upload = pod ingress (ingress-shaper). Throughput should clamp to the plan's limit. Test from a different node / external client.",
+    "bw.size": "Size (MB)",
+    "bw.download": "Download",
+    "bw.upload": "Upload",
+    "bw.running": "Running…",
+    "bw.error": "error",
+    "bw.egress": "egress (download)",
+    "bw.ingress": "ingress (upload)",
+    "bw.server": "server",
+    "bw.client": "client",
     "subtitle": "Each scenario mimics a real behaviour, states what Komuta should do, and where to verify it.",
     "refresh": "Refresh",
     "lang.label": "Language",

@@ -149,6 +149,20 @@
         <span class="count" id="count"></span>
       </div>
       <div id="banner" class="banner">Loading…</div>
+
+      <section class="card bwpanel" id="bwPanel" style="margin-bottom:14px">
+        <div class="name" id="bwTitle">Bandwidth Testi</div>
+        <div class="lastrun" id="bwDesc"></div>
+        <div class="row" style="margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap">
+          <label for="bwSize" id="bwSizeLabel" style="font-size:13px;opacity:.8">Boyut (MB)</label>
+          <input id="bwSize" type="number" min="1" max="1024" value="50"
+                 style="width:84px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit">
+          <button id="bwDlBtn" onclick="bwDownload()">↓ İndirme</button>
+          <button class="ghost" id="bwUlBtn" onclick="bwUpload()">↑ Yükleme</button>
+        </div>
+        <pre class="result show" id="bwResult" style="margin-top:10px"></pre>
+      </section>
+
       <div id="cats"></div>
     </main>
   </div>
@@ -180,6 +194,7 @@ async function loadI18n(){
   document.getElementById('q').placeholder = t('search.placeholder','Search scenarios…');
   document.getElementById('navCatTitle').textContent = t('nav.categories','Categories');
   document.getElementById('navEngTitle').textContent = t('nav.engine','Engine');
+  bwApplyI18n();
 }
 
 async function setLang(l){
@@ -363,6 +378,45 @@ async function run(id){
     const res=document.getElementById('res-'+id);
     res.textContent='request failed: '+e; res.classList.add('show');
   }finally{ btn.disabled=false; }
+}
+
+// ── bandwidth panel ──────────────────────────────────────────────
+function bwSizeMB(){ const n=parseInt(document.getElementById('bwSize').value,10); return (n>0&&n<=1024)?n:50; }
+function bwMbps(bytes,secs){ return secs>0?(bytes*8/1e6/secs).toFixed(2):'0'; }
+
+async function bwDownload(){
+  const mb=bwSizeMB(), btn=document.getElementById('bwDlBtn'), out=document.getElementById('bwResult');
+  btn.disabled=true; out.textContent=t('bw.running','Running…');
+  try{
+    const t0=performance.now();
+    const r=await fetch('/api/bandwidth/download?mb='+mb,{cache:'no-store'});
+    const buf=await r.arrayBuffer();
+    const secs=(performance.now()-t0)/1000;
+    out.textContent='↓ '+t('bw.egress','egress')+': '+(buf.byteLength/1048576).toFixed(1)+' MB · '+secs.toFixed(2)+' s · '+bwMbps(buf.byteLength,secs)+' Mbit/s';
+  }catch(e){ out.textContent='↓ '+t('bw.error','error')+': '+e; }
+  finally{ btn.disabled=false; }
+}
+
+async function bwUpload(){
+  const mb=bwSizeMB(), btn=document.getElementById('bwUlBtn'), out=document.getElementById('bwResult');
+  btn.disabled=true; out.textContent=t('bw.running','Running…');
+  try{
+    const bytes=mb*1048576, blob=new Blob([new Uint8Array(bytes)]);
+    const t0=performance.now();
+    const r=await fetch('/api/bandwidth/upload',{method:'POST',body:blob,cache:'no-store'});
+    const j=await r.json();
+    const secs=(performance.now()-t0)/1000;
+    out.textContent='↑ '+t('bw.ingress','ingress')+': '+(j.received_bytes/1048576).toFixed(1)+' MB · '+t('bw.server','server')+' '+j.mbps+' Mbit/s · '+t('bw.client','client')+' '+bwMbps(bytes,secs)+' Mbit/s';
+  }catch(e){ out.textContent='↑ '+t('bw.error','error')+': '+e; }
+  finally{ btn.disabled=false; }
+}
+
+function bwApplyI18n(){
+  document.getElementById('bwTitle').textContent  = t('bw.title','Bandwidth Test');
+  document.getElementById('bwDesc').textContent   = t('bw.desc','Download = pod egress · Upload = pod ingress. Throughput should clamp to the plan limit. Test from another node / external.');
+  document.getElementById('bwSizeLabel').textContent = t('bw.size','Size (MB)');
+  document.getElementById('bwDlBtn').textContent  = '↓ '+t('bw.download','Download');
+  document.getElementById('bwUlBtn').textContent  = '↑ '+t('bw.upload','Upload');
 }
 
 (async function init(){
