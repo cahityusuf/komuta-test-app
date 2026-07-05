@@ -65,6 +65,10 @@ func scenarioCatalog(w http.ResponseWriter, r *http.Request) {
 		"locale":        loc,
 		"defaultLocale": DefaultLocale,
 		"locales":       []string{"tr", "en"},
+		// techniqueLabels lets the console render localized attack-technique
+		// facet chips (technique → {tr,en}) without hard-coding them
+		// client-side. Keyed by the technique enum value on each scenario.
+		"techniqueLabels": techniqueLabels,
 	})
 }
 

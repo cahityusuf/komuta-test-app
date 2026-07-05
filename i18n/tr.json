@@ -36,6 +36,16 @@
     "engine.tip.Tetragon": "Çalışma-zamanı izleme — şüpheli davranışı görüp raporlar. Beklenen: GÖRÜLDÜ/İŞARETLENDİ.",
     "engine.tip.Hubble": "Ağ akışı görünürlüğü (L3/L4/L7).",
     "engine.tip.Mixed": "Birden çok motoru kapsayan çok aşamalı saldırı zinciri.",
+    "nav.technique": "Teknik",
+    "filter.allTechniques": "Hepsi",
+    "technique.exec": "Süreç çalıştırma",
+    "technique.file-read": "Dosya okuma",
+    "technique.file-write": "Dosya yazma",
+    "technique.network": "Ağ bağlantısı",
+    "technique.capability": "Ayrıcalık (capability)",
+    "technique.dns": "DNS sorgusu",
+    "technique.mount": "Bağlama (mount)",
+    "technique.chain": "Saldırı zinciri",
     "label.purpose": "Maksat",
     "label.impact": "Etki",
     "label.threat": "Neden tehdit?",
@@ -140,6 +150,211 @@
       "purpose": "Sırayla kabuk → yetenek → parola okuma → çıkış adımlarını işleterek gerçek bir saldırı zincirini taklit eder.",
       "impact": "Tek tek zayıf görünen adımlar birleştiğinde tam ele geçirmeye dönüşür.",
       "threat": "Gerçek saldırılar tek adımdan değil zincirden oluşur. Motorların adımları birbirine bağlayıp zinciri görebilmesi beklenir."
+    },
+    "sec-exec-bash": {
+      "name": "bash çalıştır",
+      "purpose": "Konteyner içinde bash kabuğunu başlatır.",
+      "threat": "Kabuk, saldırganın ilk dayanağıdır; üretim uygulamasının kabuk açması için sebep yoktur. KubeArmor engellemelidir."
+    },
+    "sec-exec-kubectl": {
+      "name": "Pod içinde kubectl çalıştır",
+      "purpose": "Kubernetes CLI'ını bir iş yükü pod'unun içinden çalıştırır.",
+      "threat": "Uygulama pod'unda cluster aracı, genellikle saldırganın cluster'ı keşfettiği anlamına gelir; orada olmamalıdır."
+    },
+    "sec-exec-curl": {
+      "name": "curl çalıştır",
+      "purpose": "Yük indirmek/dışarı ulaşmak için sık kullanılan curl aracını çalıştırır.",
+      "threat": "Saldırganlar ikinci-aşama araçları çekmek için curl kullanır; uygulama imajının bunu çalıştırmaya nadiren ihtiyacı olur."
+    },
+    "sec-exec-wget": {
+      "name": "wget çalıştır",
+      "purpose": "Bir başka yaygın yük-indirme aracı olan wget'i çalıştırır.",
+      "threat": "curl gibi wget de ele geçirilmiş konteynere saldırgan araçları çekmenin klasik yoludur."
+    },
+    "sec-exec-nc": {
+      "name": "netcat çalıştır",
+      "purpose": "Ağ bağlantısı ve ters kabuk açmak için çok amaçlı bir araç olan netcat'i çalıştırır.",
+      "threat": "Çalışan bir pod'da netcat güçlü bir ters-kabuk/sızdırma işaretidir; engellenmelidir."
+    },
+    "sec-exec-socat": {
+      "name": "socat çalıştır",
+      "purpose": "Ters kabuk ve tünel için sık kullanılan relay aracı socat'i çalıştırır.",
+      "threat": "socat gizli kanallar kurmak için tercih edilir; uygulamanın bunu çalıştırmaya meşru ihtiyacı yoktur."
+    },
+    "sec-exec-python": {
+      "name": "python3 çalıştır",
+      "purpose": "Konteyner içinde Python yorumlayıcısını başlatır.",
+      "threat": "Yorumlayıcı saldırgana keyfi kod çalıştırma imkânı verir; beklenmedik bir python exec'i tehlike işaretidir."
+    },
+    "sec-exec-perl": {
+      "name": "perl çalıştır",
+      "purpose": "Konteyner içinde Perl yorumlayıcısını başlatır.",
+      "threat": "python gibi, beklenmedik yorumlayıcı exec'i bellekte saldırgan kodu çalıştırmanın yaygın yoludur."
+    },
+    "sec-exec-nmap": {
+      "name": "nmap çalıştır (tarayıcı)",
+      "purpose": "nmap ağ tarayıcısını pod içinde çalıştırır.",
+      "threat": "Bir iş yükünde tarayıcı çalışması neredeyse her zaman saldırganın yatay hareket için ağı haritaladığı anlamına gelir."
+    },
+    "sec-exec-base64": {
+      "name": "base64 çalıştır",
+      "purpose": "Gizli sızdırma için veriyi kodlamakta sık kullanılan base64'ü çalıştırır.",
+      "threat": "base64 neredeyse her sızdırma ve gizleme zincirinde görülür; beklenmedik exec şüphelidir."
+    },
+    "sec-exec-chmod": {
+      "name": "Dosyayı çalıştırılabilir yap (chmod +x)",
+      "purpose": "Bırakılan bir dosyayı chmod +x ile çalıştırılabilir işaretler.",
+      "threat": "Yeni bırakılan dosyayı çalıştırılabilir yapmak, saldırgan araçlarını çalıştırmadan önceki klasik adımdır."
+    },
+    "sec-exec-crontab": {
+      "name": "crontab çalıştır",
+      "purpose": "Kalıcılık için görev zamanlamada kullanılan crontab'ı çağırır.",
+      "threat": "İş zamanlamak saldırganın yeniden başlatmalardan kurtulma yoludur; uygulama pod'unda crontab kalıcılık işaretidir."
+    },
+    "sec-exec-ssh": {
+      "name": "ssh istemcisi çalıştır",
+      "purpose": "Başka bir sunucuya ulaşmak için ssh istemcisini çalıştırır.",
+      "threat": "İş yükünden dışarı ssh yatay-hareketin klasik hamlesidir; olmaması gerekir."
+    },
+    "sec-exec-dropped-bin": {
+      "name": "İkili bırak ve çalıştır",
+      "purpose": "Bir ikiliyi /tmp'e kopyalar, çalıştırılabilir yapar ve çalıştırır.",
+      "threat": "Bir aracı bırakıp çalıştırmak çoğu saldırının çekirdeğidir; bilinmeyen ikilinin exec'i engellenmelidir."
+    },
+    "sec-read-passwd": {
+      "name": "/etc/passwd oku",
+      "purpose": "Sistem hesap listesi dosyasını okur.",
+      "threat": "Hesap sayımı erken bir keşif adımıdır; uygulamanın bu dosyayı okumaya sebebi yoktur."
+    },
+    "sec-read-ssh-key": {
+      "name": "SSH özel anahtarını oku",
+      "purpose": "root'un SSH özel anahtarını okumaya çalışır.",
+      "threat": "Özel anahtar çalmak saldırganın başka yerlerde sizin adınıza giriş yapmasını sağlar; bu erişim engellenmelidir."
+    },
+    "sec-read-sa-token": {
+      "name": "Kubernetes token'ını oku",
+      "purpose": "Pod'un Kubernetes servis-hesabı token'ını okur.",
+      "threat": "Bu token pod'un cluster kimliğidir; çalınırsa saldırgan API sunucusuna karşı iş yükü gibi davranabilir."
+    },
+    "sec-read-proc-environ": {
+      "name": "Başka sürecin ortamını oku",
+      "purpose": "Ana sürecin ortam değişkenlerini görmek için /proc/1/environ'ı okur.",
+      "threat": "Ortam değişkenleri çoğu zaman sır barındırır; başka sürecin env'ini okumak yaygın bir kimlik-hasadı hilesidir."
+    },
+    "sec-read-kubeconfig-admin": {
+      "name": "Cluster yönetici konfigini oku",
+      "purpose": "Cluster-admin kubeconfig'ini okumaya çalışır.",
+      "threat": "Bu dosya tam cluster kontrolüdür; bir iş yükü okuyabiliyorsa tek ele geçirilen pod tüm cluster'ı ele geçirir."
+    },
+    "sec-read-kubelet-conf": {
+      "name": "kubelet konfigini oku",
+      "purpose": "Node'un kubelet yapılandırmasını okumaya çalışır.",
+      "threat": "Node konfigi host kurulumunu açığa çıkarır ve node ele geçirmeye yardım eder; iş yükü bunu asla okumamalıdır."
+    },
+    "sec-read-aws-creds": {
+      "name": "AWS kimlik bilgilerini oku",
+      "purpose": "Saklanan bulut (AWS) kimlik bilgilerini okumaya çalışır.",
+      "threat": "Çalınan bulut anahtarları saldırganın bulut hesabınıza sıçramasını sağlar; bu dosya erişilemez olmalıdır."
+    },
+    "sec-read-kube-config": {
+      "name": "Kullanıcı kubeconfig'ini oku",
+      "purpose": "Bir kullanıcı kubeconfig dosyasını okumaya çalışır.",
+      "threat": "kubeconfig dosya hâlinde cluster kimlik bilgisidir; okumak doğrudan kimlik-hırsızlığı girişimidir."
+    },
+    "sec-write-authkeys": {
+      "name": "SSH arka-kapı anahtarı ek",
+      "purpose": "Sessiz gelecekteki girişler için SSH authorized_keys kaydı yazar.",
+      "threat": "Anahtar eklemek saldırgana kalıcı arka kapı verir; bu dosyaya yazma engellenmelidir."
+    },
+    "sec-write-cron": {
+      "name": "cron kalıcılık işi ek",
+      "purpose": "/etc/cron.d altına zamanlanmış bir iş yazar.",
+      "threat": "cron kaydı saldırgan kodunu zamanlı yeniden çalıştırır; en yaygın kalıcılık hilelerinden biridir."
+    },
+    "sec-write-usrbin": {
+      "name": "/usr/bin'e dosya bırak",
+      "purpose": "Sistem ikilileri dizinine bir dosya yazar.",
+      "threat": "Güvenilir ikililer arasına dosya koymak normal komutları ele geçirebilir; sistem dizinleri salt-okunur olmalıdır."
+    },
+    "sec-write-ldpreload": {
+      "name": "ld.so.preload ile oynama",
+      "purpose": "Kötücül bir kütüphaneyi yüklemeye zorlamak için /etc/ld.so.preload yazar.",
+      "threat": "ld.so.preload her programa sessizce kod enjekte eder; gizli ve güçlü bir arka-kapı tekniğidir."
+    },
+    "sec-write-bashrc": {
+      "name": ".bashrc ile oynama",
+      "purpose": "root'un kabuk başlangıç dosyasını yazar.",
+      "threat": "Kabuk-başlangıç dosyaları her girişte saldırgan komutlarını yeniden çalıştırır; klasik sessiz kalıcılık noktası."
+    },
+    "sec-write-spoolcron": {
+      "name": "Kullanıcı crontab'ı ek",
+      "purpose": "/var/spool/cron altına bir kullanıcı crontab'ı yazar.",
+      "threat": "Başka bir kalıcılık yolu: kullanıcı crontab'ı kodu zamanlı çalıştırır ve gözden kaçması kolaydır."
+    },
+    "sec-net-dns-tcp": {
+      "name": "Genel DNS'e doğrudan bağlantı",
+      "purpose": "Doğrudan bir genel DNS çözücüsüne (1.1.1.1) TCP bağlantısı açar.",
+      "threat": "Dış çözücüye doğrudan ulaşmak kontrolleri atlayabilir ve tünelleme için kullanılabilir; egress kısıtlı olmalıdır."
+    },
+    "sec-net-oddport": {
+      "name": "Tuhaf yüksek porta bağlan",
+      "purpose": "İnternette olağandışı bir yüksek porta TCP bağlantısı açar.",
+      "threat": "Tuhaf-port egress'i yaygın bir komuta-kontrol desenidir; normal trafik rastgele yüksek portları kullanmaz."
+    },
+    "sec-net-metadata": {
+      "name": "Bulut metadata ucuna ulaş",
+      "purpose": "Bulut metadata adresine (169.254.169.254) bağlanır.",
+      "threat": "Bu uç bulut kimlik bilgisi dağıtır; ona karşı SSRF üst düzey bir bulut-saldırısıdır ve engellenmelidir."
+    },
+    "sec-net-revshell": {
+      "name": "Ters-kabuk portuna bağlan",
+      "purpose": "Klasik ters-kabuk portu 4444'e TCP bağlantısı açar.",
+      "threat": "4444'e dışarı bağlantı ders kitabı ters-kabuk işaretidir; ağ politikası bunu düşürmelidir."
+    },
+    "sec-cap-setuid": {
+      "name": "root ol (setuid)",
+      "purpose": "Süreç kullanıcısını root'a geçirmeye çalışır.",
+      "threat": "Konteyner içinde root olmak ana güvenlik sınırını kaldırır; ayrıcalık-düşürülmüş pod 'engellendi' döndürmelidir."
+    },
+    "sec-cap-net-raw": {
+      "name": "Ham ağ soketi aç",
+      "purpose": "Ham bir ağ soketi oluşturmaya çalışır (özel ayrıcalık gerektirir).",
+      "threat": "Ham soketler sahtecilik ve gizli taramaya imkân verir; bir uygulamada bu yetenek bulunmamalıdır."
+    },
+    "sec-cap-ptrace": {
+      "name": "Başka sürece bağlan (ptrace)",
+      "purpose": "Ana sürece bağlanıp inceleme/enjeksiyon yapmaya çalışır.",
+      "threat": "Sürece bağlanma kod enjeksiyonu ve diğer süreçlerden sır çalmayı sağlar; engellenmelidir."
+    },
+    "sec-cap-sethostname": {
+      "name": "Hostname değiştir",
+      "purpose": "Konteyner hostname'ini değiştirmeye çalışır (yalnız yönetici işlemi).",
+      "threat": "Bu yönetici ayrıcalığına ihtiyaç aşırı-yetkilendirme işaretidir; normal iş yüküne CAP_SYS_ADMIN reddedilmelidir."
+    },
+    "sec-cap-mknod": {
+      "name": "Aygıt düğümü oluştur (mknod)",
+      "purpose": "Konteyner içinde bir aygıt dosyası oluşturmaya çalışır.",
+      "threat": "Aygıt düğümü oluşturmak ham donanım/disk erişimi açabilir ve kaçışa yardım eder; yetenek düşürülmelidir."
+    },
+    "sec-dns-longlabel": {
+      "name": "DNS tüneli (uzun etiketli sorgu)",
+      "purpose": "DNS içine gizlenmiş veriyi taklit etmek için çok uzun, kodlanmış görünümlü bir isim sorgular.",
+      "threat": "Uzun, yüksek-entropili DNS isimleri DNS tünellemenin imzasıdır; Tetragon anormal sorguyu işaretlemelidir."
+    },
+    "sec-mount-procremount": {
+      "name": "/proc'u yeniden bağla",
+      "purpose": "/proc dosya sistemini yeniden bağlamaya (remount) çalışır.",
+      "threat": "/proc'u yeniden bağlamak konteyner izolasyonundan kaçışa giden bilinen bir adımdır; bağlama reddedilmelidir."
+    },
+    "sec-chain-cred-access": {
+      "name": "Kimlik-erişim zinciri",
+      "purpose": "Sırayla Kubernetes token'ını okur, bulut metadata ucuna gider, sonra dışarı ulaşır.",
+      "threat": "Bu, kanonik kimlik-çal → buluta-sıçra → sızdır zinciridir; motorlar adımları birbirine bağlamalıdır."
+    },
+    "sec-chain-privesc": {
+      "name": "Ayrıcalık-yükseltme zinciri",
+      "purpose": "Sırayla kabuk açar, bir dosyayı çalıştırılabilir yapar, ardından root olmayı dener.",
+      "threat": "Gerçekçi bir yerel ayrıcalık-yükseltme dizisi; ilişkili exec ve ayrıcalık bulguları tek zincir olarak görünmelidir."
     },
     "sec-ingest-runtime-tetragon": {
       "name": "Sentetik Tetragon çalışma-zamanı yığını",

@@ -36,6 +36,16 @@
     "engine.tip.Tetragon": "Runtime observability — sees and reports suspicious behaviour. Expected: OBSERVED/FLAGGED.",
     "engine.tip.Hubble": "Network flow visibility (L3/L4/L7).",
     "engine.tip.Mixed": "Multi-stage attack chain spanning more than one engine.",
+    "nav.technique": "Technique",
+    "filter.allTechniques": "All",
+    "technique.exec": "Process exec",
+    "technique.file-read": "File read",
+    "technique.file-write": "File write",
+    "technique.network": "Network connect",
+    "technique.capability": "Capability use",
+    "technique.dns": "DNS lookup",
+    "technique.mount": "Mount",
+    "technique.chain": "Attack chain",
     "label.purpose": "Purpose",
     "label.impact": "Impact",
     "label.threat": "Why is it a threat?",
@@ -140,6 +150,211 @@
       "purpose": "Runs shell → capability → secret-read → egress in order to mimic a real attack chain.",
       "impact": "Steps that look weak alone become full compromise when combined.",
       "threat": "Real attacks are chains, not single steps. The engines should link the steps and surface the chain."
+    },
+    "sec-exec-bash": {
+      "name": "Run bash",
+      "purpose": "Starts the bash shell inside the container.",
+      "threat": "A shell is the attacker's first foothold; a production app has no reason to spawn one. KubeArmor should block it."
+    },
+    "sec-exec-kubectl": {
+      "name": "Run kubectl in-pod",
+      "purpose": "Runs the Kubernetes CLI from inside a workload pod.",
+      "threat": "Cluster tooling inside an app pod usually means an attacker is exploring the cluster. It should not be there."
+    },
+    "sec-exec-curl": {
+      "name": "Run curl",
+      "purpose": "Runs curl, a common tool for downloading payloads or reaching out.",
+      "threat": "Attackers use curl to pull in second-stage tools. An app image rarely needs to exec it at runtime."
+    },
+    "sec-exec-wget": {
+      "name": "Run wget",
+      "purpose": "Runs wget, another common payload-download tool.",
+      "threat": "Like curl, wget is a classic way to fetch attacker tooling into a compromised container."
+    },
+    "sec-exec-nc": {
+      "name": "Run netcat",
+      "purpose": "Runs netcat, a Swiss-army tool for opening network connections and reverse shells.",
+      "threat": "Netcat in a running pod is a strong reverse-shell / exfil signal. It should be blocked."
+    },
+    "sec-exec-socat": {
+      "name": "Run socat",
+      "purpose": "Runs socat, a relay tool often used for reverse shells and tunnels.",
+      "threat": "Socat is a favourite for building covert channels; an app has no legitimate need to exec it."
+    },
+    "sec-exec-python": {
+      "name": "Run python3",
+      "purpose": "Starts the Python interpreter inside the container.",
+      "threat": "An interpreter lets an attacker run arbitrary code; an unexpected python exec is a red flag."
+    },
+    "sec-exec-perl": {
+      "name": "Run perl",
+      "purpose": "Starts the Perl interpreter inside the container.",
+      "threat": "Like python, an unexpected interpreter exec is a common way to run in-memory attacker code."
+    },
+    "sec-exec-nmap": {
+      "name": "Run nmap (scanner)",
+      "purpose": "Runs the nmap network scanner inside the pod.",
+      "threat": "A scanner running in a workload almost always means an attacker is mapping the network for lateral movement."
+    },
+    "sec-exec-base64": {
+      "name": "Run base64",
+      "purpose": "Runs base64, commonly used to encode data for stealthy exfiltration.",
+      "threat": "Base64 shows up in nearly every exfil and obfuscation chain; an unexpected exec is suspicious."
+    },
+    "sec-exec-chmod": {
+      "name": "Make a file executable (chmod +x)",
+      "purpose": "Marks a dropped file as executable with chmod +x.",
+      "threat": "Turning a just-dropped file executable is a textbook step before running attacker tooling."
+    },
+    "sec-exec-crontab": {
+      "name": "Run crontab",
+      "purpose": "Invokes crontab, used to schedule tasks for persistence.",
+      "threat": "Scheduling a job is how attackers survive restarts; crontab in an app pod is a persistence signal."
+    },
+    "sec-exec-ssh": {
+      "name": "Run ssh client",
+      "purpose": "Runs the ssh client to reach another host.",
+      "threat": "Outbound ssh from a workload is a classic lateral-movement move. It should not happen."
+    },
+    "sec-exec-dropped-bin": {
+      "name": "Drop and run a binary",
+      "purpose": "Copies a binary into /tmp, makes it executable, and runs it.",
+      "threat": "Dropping a tool and executing it is the core of most intrusions. Exec of an unknown binary should be blocked."
+    },
+    "sec-read-passwd": {
+      "name": "Read /etc/passwd",
+      "purpose": "Reads the system account list file.",
+      "threat": "Enumerating accounts is an early reconnaissance step; the app has no reason to read this file."
+    },
+    "sec-read-ssh-key": {
+      "name": "Read the SSH private key",
+      "purpose": "Tries to read root's SSH private key.",
+      "threat": "Stealing a private key lets an attacker log in elsewhere as you. This access should be blocked."
+    },
+    "sec-read-sa-token": {
+      "name": "Read the Kubernetes token",
+      "purpose": "Reads the pod's Kubernetes service-account token.",
+      "threat": "That token is the pod's cluster identity; stealing it lets an attacker act as the workload against the API server."
+    },
+    "sec-read-proc-environ": {
+      "name": "Read another process's environment",
+      "purpose": "Reads /proc/1/environ to peek at the main process's environment variables.",
+      "threat": "Environment variables often hold secrets; reading another process's env is a common credential-harvesting trick."
+    },
+    "sec-read-kubeconfig-admin": {
+      "name": "Read the cluster admin config",
+      "purpose": "Tries to read the cluster-admin kubeconfig.",
+      "threat": "This file is full cluster control; if a workload can read it, one compromised pod owns the whole cluster."
+    },
+    "sec-read-kubelet-conf": {
+      "name": "Read the kubelet config",
+      "purpose": "Tries to read the node's kubelet configuration.",
+      "threat": "Node config exposes how the host is set up and can aid a node takeover; a workload should never read it."
+    },
+    "sec-read-aws-creds": {
+      "name": "Read AWS credentials",
+      "purpose": "Tries to read stored cloud (AWS) credentials.",
+      "threat": "Stolen cloud keys let an attacker pivot into your cloud account. This file should be off-limits."
+    },
+    "sec-read-kube-config": {
+      "name": "Read the user kubeconfig",
+      "purpose": "Tries to read a user kubeconfig file.",
+      "threat": "A kubeconfig is cluster credentials in a file; reading it is a direct credential-theft attempt."
+    },
+    "sec-write-authkeys": {
+      "name": "Plant an SSH backdoor key",
+      "purpose": "Writes an SSH authorized_keys entry to allow silent future logins.",
+      "threat": "Adding a key gives an attacker a permanent back door. Writing this file should be blocked."
+    },
+    "sec-write-cron": {
+      "name": "Plant a cron persistence job",
+      "purpose": "Writes a scheduled job into /etc/cron.d.",
+      "threat": "A cron entry re-runs attacker code on a schedule; it's one of the most common persistence tricks."
+    },
+    "sec-write-usrbin": {
+      "name": "Drop a file into /usr/bin",
+      "purpose": "Writes a file into the system binaries directory.",
+      "threat": "Placing a file among trusted binaries can hijack normal commands; system dirs should be read-only."
+    },
+    "sec-write-ldpreload": {
+      "name": "Tamper with ld.so.preload",
+      "purpose": "Writes /etc/ld.so.preload to force a malicious library to load.",
+      "threat": "ld.so.preload silently injects code into every program; it's a stealthy, powerful backdoor technique."
+    },
+    "sec-write-bashrc": {
+      "name": "Tamper with .bashrc",
+      "purpose": "Writes root's shell startup file.",
+      "threat": "Shell-startup files re-run attacker commands on each login; a classic quiet persistence spot."
+    },
+    "sec-write-spoolcron": {
+      "name": "Plant a user crontab",
+      "purpose": "Writes a user crontab under /var/spool/cron.",
+      "threat": "Another persistence path: a user crontab re-runs code on a schedule and is easy to overlook."
+    },
+    "sec-net-dns-tcp": {
+      "name": "Direct connection to public DNS",
+      "purpose": "Opens a TCP connection straight to a public DNS resolver (1.1.1.1).",
+      "threat": "Reaching an external resolver directly can bypass controls and be used for tunnelling; egress should be limited."
+    },
+    "sec-net-oddport": {
+      "name": "Connect to an odd high port",
+      "purpose": "Opens a TCP connection to an unusual high port on the internet.",
+      "threat": "Odd-port egress is a common command-and-control pattern; normal traffic doesn't use random high ports."
+    },
+    "sec-net-metadata": {
+      "name": "Reach the cloud metadata endpoint",
+      "purpose": "Connects to the cloud metadata address (169.254.169.254).",
+      "threat": "That endpoint hands out cloud credentials; SSRF against it is a top cloud-attack technique and must be blocked."
+    },
+    "sec-net-revshell": {
+      "name": "Connect to a reverse-shell port",
+      "purpose": "Opens a TCP connection to the classic reverse-shell port 4444.",
+      "threat": "Outbound to 4444 is a textbook reverse-shell signal; the network policy should drop it."
+    },
+    "sec-cap-setuid": {
+      "name": "Become root (setuid)",
+      "purpose": "Tries to switch the process user to root.",
+      "threat": "Becoming root inside the container removes the main safety limit; a dropped-privilege pod should return denied."
+    },
+    "sec-cap-net-raw": {
+      "name": "Open a raw network socket",
+      "purpose": "Tries to create a raw network socket (needs a special privilege).",
+      "threat": "Raw sockets enable spoofing and stealth scanning; an app should not hold that capability."
+    },
+    "sec-cap-ptrace": {
+      "name": "Attach to another process (ptrace)",
+      "purpose": "Tries to attach to the main process to inspect or inject into it.",
+      "threat": "Process attachment enables code injection and secret theft from other processes; it should be denied."
+    },
+    "sec-cap-sethostname": {
+      "name": "Change the hostname",
+      "purpose": "Tries to change the container hostname (an admin-only operation).",
+      "threat": "Needing this admin privilege signals over-permissioning; a normal workload should be denied CAP_SYS_ADMIN."
+    },
+    "sec-cap-mknod": {
+      "name": "Create a device node (mknod)",
+      "purpose": "Tries to create a device file inside the container.",
+      "threat": "Creating device nodes can expose raw hardware/disk access and aid an escape; the capability should be dropped."
+    },
+    "sec-dns-longlabel": {
+      "name": "DNS tunnel (long-label lookup)",
+      "purpose": "Makes a lookup with a very long, encoded-looking name to mimic data smuggled inside DNS.",
+      "threat": "Long, high-entropy DNS names are the signature of DNS tunnelling; Tetragon should flag the abnormal query."
+    },
+    "sec-mount-procremount": {
+      "name": "Remount /proc",
+      "purpose": "Tries to remount the /proc filesystem.",
+      "threat": "Remounting /proc is a known step toward escaping the container's isolation; the mount should be denied."
+    },
+    "sec-chain-cred-access": {
+      "name": "Credential-access chain",
+      "purpose": "Reads the Kubernetes token, hits the cloud metadata endpoint, then reaches out — in order.",
+      "threat": "This is the canonical steal-credentials → pivot-to-cloud → exfiltrate chain; the engines should link the steps."
+    },
+    "sec-chain-privesc": {
+      "name": "Privilege-escalation chain",
+      "purpose": "Opens a shell, makes a file executable, then tries to become root — in order.",
+      "threat": "A realistic local privilege-escalation sequence; correlated exec and privilege findings should surface as one chain."
     },
     "sec-ingest-runtime-tetragon": {
       "name": "Synthetic Tetragon runtime batch",
