@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -30,10 +32,48 @@ type triggerOutcome struct {
 	Err     string `json:"error,omitempty"`
 }
 
+// classifyVerdict separates a REAL policy denial from an environment error.
+// The block-test only means something when the syscall actually reached the
+// kernel: "allowed" = it ran (a runtime event was produced), "denied" = a
+// policy/LSM refused it (blocked), "error" = it never ran (the binary/target
+// isn't in the image, or PATH lookup failed) so nothing was blocked and
+// nothing reached Komuta. Treating "executable not found" as "denied" — the
+// old behaviour — reads as a bogus "Blocked" on a distroless image.
+func classifyVerdict(err error) string {
+	if err == nil {
+		return "allowed"
+	}
+	// Binary not in PATH / on disk → the execve never happened.
+	if errors.Is(err, exec.ErrNotFound) {
+		return "error"
+	}
+	// Permission / LSM denial → a real block.
+	if errors.Is(err, os.ErrPermission) ||
+		errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EACCES) {
+		return "denied"
+	}
+	// A process that ran but was killed by a signal (KubeArmor block often
+	// SIGKILLs the offending exec) is a denial.
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
+		if ws, ok := ee.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+			return "denied"
+		}
+	}
+	// String fallback for the "not found" phrasings the errors.Is checks miss.
+	msg := err.Error()
+	if strings.Contains(msg, "executable file not found") ||
+		strings.Contains(msg, "no such file or directory") {
+		return "error"
+	}
+	// The syscall reached the kernel and something refused it → treat as a
+	// denial (the operator can read the error to confirm it was a policy).
+	return "denied"
+}
+
 func outcome(action string, out []byte, err error) triggerOutcome {
-	o := triggerOutcome{Action: action, Verdict: "allowed"}
+	o := triggerOutcome{Action: action, Verdict: classifyVerdict(err)}
 	if err != nil {
-		o.Verdict = "denied"
 		o.Err = err.Error()
 	}
 	s := strings.TrimSpace(string(out))

@@ -24,6 +24,29 @@ spec:
         - name: app
           image: ghcr.io/microzon-tech/komuta-test-app:latest
           imagePullPolicy: Always
+          # Attack-simulation pod: run as root with the capabilities the
+          # capability / file / mount triggers exercise, so the BASELINE run of
+          # each trigger SUCCEEDS ("allowed") and a Komuta / KubeArmor block is
+          # what flips the verdict to "denied". Without this the pod can't
+          # perform the actions at all and every run reads "Couldn't run".
+          # NOTE: deploying via Komuta's service form generates its own pod
+          # spec and ignores this file — set the equivalent elevated security
+          # context there (the exec / network / dns tests work without it; the
+          # capability / sensitive-file / mount tests need it).
+          securityContext:
+            runAsUser: 0
+            capabilities:
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+                - SETUID
+                - SETGID
+                - NET_RAW
+                - SYS_PTRACE
+                - SYS_ADMIN
+                - MKNOD
+                - SYS_CHROOT
           ports:
             - name: http
               containerPort: 8080
@@ -44,7 +67,7 @@ spec:
             #    backend resolves client_id -> this cluster. Keep the
             #    secret in a Secret, not inline. ────────────────────
             # - name: KOMUTA_AUTH_URL
-            #   value: "https://auth.devopszon.com"
+            #   value: "https://auth.komuta.io"
             # - name: KOMUTA_API_BASE
             #   value: "https://komuta-api-xxxx.edge-4.komuta.app"
             # - name: KOMUTA_CLUSTER_ID

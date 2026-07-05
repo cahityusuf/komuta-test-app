@@ -123,6 +123,7 @@
     .verdict.denied{color:var(--emerald);border-color:rgba(74,210,149,.5);background:rgba(74,210,149,.12)}
     .verdict.allowed{color:var(--amber);border-color:rgba(240,169,59,.5);background:rgba(240,169,59,.12)}
     .verdict.partial{color:var(--amber);border-color:rgba(240,169,59,.5);background:rgba(240,169,59,.08)}
+    .verdict.errored{color:var(--violet);border-color:rgba(155,123,240,.5);background:rgba(155,123,240,.12)}
     .verdict.none{color:var(--muted);background:var(--panel-2)}
     .verdict.running{color:var(--amber);background:var(--panel-2);animation:pulse 1s infinite}
     /* block-test workflow explainer */
@@ -212,14 +213,14 @@ function t(key, fb){ return (UI && UI[key]) || fb || key; }
 const L = {
   tr: {
     techTitle:"Teknik", verdictAllowed:"İzin verildi", verdictDenied:"Engellendi",
-    verdictPartial:"Kısmen engellendi", notRunV:"Çalıştırılmadı",
+    verdictPartial:"Kısmen engellendi", verdictError:"Çalıştırılamadı", notRunV:"Çalıştırılmadı",
     blocktest:"Blok testi: 1) Çalıştır → 2) Komuta'da engelle → 3) Tekrar çalıştır. Rozet \"İzin verildi\"den \"Engellendi\"ye dönmeli.",
     tech:{exec:"Süreç çalıştırma","file-read":"Dosya okuma","file-write":"Dosya yazma",
           network:"Ağ bağlantısı",capability:"Yetenek kullanımı",dns:"DNS",mount:"Bağlama (mount)",chain:"Saldırı zinciri"},
   },
   en: {
     techTitle:"Technique", verdictAllowed:"Allowed", verdictDenied:"Blocked",
-    verdictPartial:"Partly blocked", notRunV:"Not run",
+    verdictPartial:"Partly blocked", verdictError:"Couldn't run", notRunV:"Not run",
     blocktest:"Block test: 1) Run → 2) block in Komuta → 3) run again. The badge should flip from \"Allowed\" to \"Blocked\".",
     tech:{exec:"Process exec","file-read":"File read","file-write":"File write",
           network:"Network",capability:"Capability",dns:"DNS",mount:"Mount",chain:"Attack chain"},
@@ -242,8 +243,8 @@ function verdictOf(lr){
   if(typeof r.verdict === 'string') return r.verdict;
   if(Array.isArray(r.chain) && r.chain.length){
     const vs = r.chain.map(c=>c && c.verdict).filter(Boolean);
-    if(vs.length && vs.every(v=>v==='denied')) return 'denied';
-    if(vs.some(v=>v==='denied')) return 'partial';
+    if(vs.length && vs.every(v=>v==='error')) return 'error';
+    if(vs.some(v=>v==='denied')) return vs.every(v=>v==='denied') ? 'denied' : 'partial';
     return 'allowed';
   }
   return null;
@@ -442,6 +443,9 @@ function verdictBadge(v){
   if(v==='denied')  return `<span class="verdict denied" title="${esc(lx('blocktest'))}">⛔ ${esc(lx('verdictDenied'))}</span>`;
   if(v==='allowed') return `<span class="verdict allowed" title="${esc(lx('blocktest'))}">▶ ${esc(lx('verdictAllowed'))}</span>`;
   if(v==='partial') return `<span class="verdict partial" title="${esc(lx('blocktest'))}">◐ ${esc(lx('verdictPartial'))}</span>`;
+  // The syscall never ran (binary/target absent) — NOT a block. Distinct so
+  // it never reads as a false "Blocked".
+  if(v==='error')   return `<span class="verdict errored" title="${esc(lx('blocktest'))}">⚠ ${esc(lx('verdictError'))}</span>`;
   return `<span class="verdict none">${esc(lx('notRunV'))}</span>`;
 }
 
