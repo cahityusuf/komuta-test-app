@@ -415,6 +415,24 @@
       "purpose": "Bir derleme/güvenlik kapısı başarısızlığını göndererek başarısız yapının doğru kaydedilip engellendiğini sınar.",
       "impact": "Başarısızlık yutulursa bozuk/güvensiz yapı sessizce ilerleyebilir.",
       "threat": "Başarısız kapının sessizce geçilmesi, güvenlik denetimlerini fiilen devre dışı bırakır."
+    },
+    "sec-ddos-flood-self": {
+      "name": "DDoS seli — self-service (otomatik çözümleme, world yedeği)",
+      "purpose": "Bu uygulamanın kendi servisine on binlerce taze bağlantı açarak DDoS detektörünün gerçek trafikte gerçekten tetiklendiğini kanıtlar.",
+      "impact": "Fark edilmezse bağlantı seli servisi tüketir ve gerçek kullanıcılara hizmeti keser.",
+      "threat": "Hacimsel seller en yaygın hizmet-dışı bırakma yöntemidir; detektörün bu servise atıflı (world yedeğine düşerse cluster kapsamlı) bir olay oluşturması beklenir."
+    },
+    "sec-ddos-flood-world": {
+      "name": "DDoS seli — harici hedef (cluster kapsamlı)",
+      "purpose": "Pod içinden harici bir hedefe sel göndererek detektörün tenant hedefi olmayan dışa dönük selleri de yakaladığını kanıtlar.",
+      "impact": "Ele geçirilmiş bir workload'ın dış hedeflere saldırıda kullanılması cluster'ı bir kötüye-kullanım kaynağına çevirir.",
+      "threat": "Botnet tarzı dışa dönük seller ele geçirilmiş konteynerin klasik işaretidir; detektörün cluster kapsamlı bir olay oluşturması beklenir."
+    },
+    "sec-ddos-stop": {
+      "name": "DDoS selini durdur",
+      "purpose": "Çalışan seli anında durdurarak testin istendiğinde bitirilmesini sağlar.",
+      "impact": "Operatörün süre sınırını beklemeden yükü kesmesini sağlar.",
+      "threat": "Kontrol eylemi — saldırı değil; sel süresi dolduğunda kendiliğinden de durur."
     }
   }
 }

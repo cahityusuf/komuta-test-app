@@ -140,6 +140,9 @@ var scenarioEngine = map[string]secEngine{
 	"sec-net-oddport":    engHubble, // 8.8.8.8:9999
 	"sec-net-metadata":   engHubble, // 169.254.169.254:80 SSRF
 	"sec-net-revshell":   engHubble, // :4444 reverse-shell port
+	// ── security-native: DDoS flood (DdosFlowToIncidentProjector) ────
+	"sec-ddos-flood-self":  engHubble, // flood own stable svc → tenant-attributed incident
+	"sec-ddos-flood-world": engHubble, // flood external host → cluster-scoped incident
 	// ── security-native: capability (KubeArmor capability rule) ──────
 	"sec-capability-use":  engKubeArmor, // CAP_CHOWN
 	"sec-cap-setuid":      engKubeArmor,
@@ -206,11 +209,13 @@ var scenarioTechnique = map[string]technique{
 	"sec-write-bashrc":    techFileWrite,
 	"sec-write-spoolcron": techFileWrite,
 	// network
-	"sec-network-egress": techNetwork,
-	"sec-net-dns-tcp":    techNetwork,
-	"sec-net-oddport":    techNetwork,
-	"sec-net-metadata":   techNetwork,
-	"sec-net-revshell":   techNetwork,
+	"sec-network-egress":   techNetwork,
+	"sec-net-dns-tcp":      techNetwork,
+	"sec-net-oddport":      techNetwork,
+	"sec-net-metadata":     techNetwork,
+	"sec-net-revshell":     techNetwork,
+	"sec-ddos-flood-self":  techNetwork,
+	"sec-ddos-flood-world": techNetwork,
 	// capability
 	"sec-capability-use":  techCapability,
 	"sec-cap-setuid":      techCapability,
@@ -542,6 +547,37 @@ func buildScenarios() {
 			"Network policy flags egress to a canonical reverse-shell port.",
 			"Security Center → Bulgular: filter Kaynak=Hubble Tür=Network; row dst=…:4444.",
 			connectTrig("203.0.113.77", 4444)),
+
+		// DDoS flood (DdosFlowToIncidentProjector, Hubble → l4_traffic_5m)
+		// Background fresh-connection flood; run() returns immediately.
+		{
+			ID: "sec-ddos-flood-self", Name: "DDoS flood — self-service (auto-resolve, world fallback)", Category: catSecNative,
+			Desc:     "Background fresh-TCP flood at ~50 conn/s for ~12 min (≈36000 flows; threshold >10000). Target auto-resolves: DDOS_TARGET → <svc>-stable.<ns>.svc:8080 → external world fallback. The returned JSON reports the chosen target/mode/attribution.",
+			Expected: "DdosFlowToIncidentProjector raises a DDoSSuspected incident within ~2–4 min. In self-service mode the target resolves to this tenant's service so ServiceId is stamped (attributed); if it fell back to world mode the incident is cluster-scoped.",
+			KomutaUI: "Security Center → Ağ / DDoS: an Open DDoSSuspected incident appears (ServiceId=this service when self-service). Stop via /control/ddos/stop or the 'Stop DDoS flood' scenario.",
+			run: func(context.Context) any {
+				return startFloodFrom(resolveDdosFloodTarget())
+			},
+		},
+		{
+			ID: "sec-ddos-flood-world", Name: "DDoS flood — external host (cluster-scoped)", Category: catSecNative,
+			Desc:     "Background fresh-TCP flood at ~50 conn/s for ~12 min against an external host (DDOS_WORLD_TARGET → DDOS_TARGET → 1.1.1.1:80). Uses the CNP world-egress path; always works.",
+			Expected: "DdosFlowToIncidentProjector raises a DDoSSuspected incident for the source→world flow; the destination is not tenant-owned, so the incident is cluster-scoped (unattributed).",
+			KomutaUI: "Security Center → Ağ / DDoS (host view): an Open DDoSSuspected incident with an external destination and no tenant service attribution.",
+			run: func(context.Context) any {
+				return startFloodFrom(resolveDdosWorldTarget())
+			},
+		},
+		{
+			ID: "sec-ddos-stop", Name: "Stop DDoS flood", Category: catSecNative,
+			Desc:     "Cancel any running DDoS flood immediately.",
+			Expected: "The background flood stops; no new flows are generated. The already-raised incident stays Open until the detector auto-resolves it after the window clears.",
+			KomutaUI: "No new DDoS flows after this; the incident's flow_count stops climbing in Security Center → Ağ / DDoS.",
+			run: func(context.Context) any {
+				stopDdosFlood()
+				return snapshotDdosFlood()
+			},
+		},
 
 		// capability (KubeArmor capability rule) ─────────────────────
 		secNative("sec-capability-use", "Privileged capability: chown",

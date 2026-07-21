@@ -415,6 +415,24 @@
       "purpose": "Sends a build/security-gate failure to test that a failed build is recorded and blocked.",
       "impact": "If failures are swallowed, a broken/insecure build can quietly proceed.",
       "threat": "Silently passing a failed gate effectively disables the security checks."
+    },
+    "sec-ddos-flood-self": {
+      "name": "DDoS flood — self-service (auto-resolve, world fallback)",
+      "purpose": "Opens tens of thousands of fresh connections to this app's own service to prove the DDoS detector actually fires on real traffic.",
+      "impact": "Left undetected, a connection flood exhausts the service and takes it down for real users.",
+      "threat": "Volumetric floods are the most common denial-of-service pattern; the detector should raise an incident attributed to this service (or cluster-scoped if it fell back to world mode)."
+    },
+    "sec-ddos-flood-world": {
+      "name": "DDoS flood — external host (cluster-scoped)",
+      "purpose": "Floods an external host from inside the pod to prove the detector also catches outbound floods with no tenant destination.",
+      "impact": "A compromised workload used to attack outside targets makes the cluster a source of abuse.",
+      "threat": "Botnet-style outbound floods are a classic sign of a hijacked container; the detector should raise a cluster-scoped incident."
+    },
+    "sec-ddos-stop": {
+      "name": "Stop DDoS flood",
+      "purpose": "Immediately stops any running flood so the test can be ended on demand.",
+      "impact": "Lets the operator cut the load without waiting for the duration cap.",
+      "threat": "Control action — not an attack; the flood also stops itself when its duration elapses."
     }
   }
 }

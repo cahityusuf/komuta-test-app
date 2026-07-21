@@ -23,6 +23,7 @@ func registerControlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /control/state", controlState)
 
 	registerSecurityRoutes(mux)
+	registerDdosRoutes(mux)
 }
 
 type injectLatencyInput struct {

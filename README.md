@@ -44,6 +44,8 @@ control panel at `/` to:
 | POST | `/control/start-traffic` | `{"rps":50,"durationSec":600}` |
 | POST | `/control/stop-traffic` | — |
 | GET | `/control/state` | — current rules + traffic generator status |
+| POST | `/control/ddos/stop` | stop a running DDoS flood (see below) |
+| GET | `/control/ddos/status` | DDoS flood status |
 
 ### Security violation triggers (`/control/security/*`)
 
@@ -63,6 +65,69 @@ test signal.
 - `mount-attempt` — `mount -t tmpfs none /mnt`
 - `attack-chain` — ordered exec → capability → secret → egress kill chain
 
+### DDoS flood test (`/control/ddos/*`)
+
+A sustained fresh-connection HTTP flood that produces enough **real Hubble
+flow** to trip Komuta's DDoS detector (`DdosFlowToIncidentProjector`). The
+detector keys on `(source_ip, destination_identity, port, protocol)` over a
+rolling 10-min window (`komuta.l4_traffic_5m`, request-side, pre-sampling)
+and raises when `flow_count > 10000`. Every **new TCP connection is one
+flow**, so keep-alive is OFF (`DisableKeepAlives` + `Connection: close`) and
+every request forces a fresh handshake.
+
+**Sizing:** >10000 flows in 10 min needs ≥17 conn/s. The default of ~50
+conn/s for ~12 min (**≈36000 flows**) clears the threshold with margin. The
+flood runs in the background on its own context (the scenario handler
+returns immediately) and stops automatically at its duration cap (12 min
+default, 30 min hard cap) or when stopped.
+
+Two scenarios drive it (run from the console or
+`POST /control/scenarios/{id}/run`):
+
+- `sec-ddos-flood-self` — **default.** Target auto-resolves:
+  `DDOS_TARGET` → `<svc>-stable.<ns>.svc.cluster.local:8080` (derived from a
+  service-name env + the pod namespace) → external world fallback. When it
+  resolves to this tenant's own service the incident is stamped with this
+  service's `service_id` (**attributed to the tenant**).
+- `sec-ddos-flood-world` — floods an external host
+  (`DDOS_WORLD_TARGET` → `DDOS_TARGET` → `1.1.1.1:80`) over the CNP
+  world-egress path. Always works, but the incident is **cluster-scoped
+  (unattributed)**.
+
+The `run()` result reports exactly what was chosen:
+`{"floodStarted":true,"target":…,"mode":"self-service|world","attribution":"tenant-service|cluster-scoped","connPerSec":…,"durationSec":…,"estFlows":…}`.
+
+> **Attribution when redeploying under your own tenant:** this image is
+> deploy-agnostic — nothing is hardcoded to `komuta-test-app`. For a
+> **tenant-attributed** incident, set `DDOS_TARGET=<your-stable-clusterip-dns>:8080`
+> (or `DDOS_SELF_SERVICE=<your-service-name>` + `POD_NAMESPACE`). If none
+> resolves, the flood falls back to **world mode** and produces a
+> cluster-scoped incident instead — the fallback is logged so the "no
+> attribution" reason is visible.
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/control/ddos/stop` | cancel a running flood immediately |
+| GET | `/control/ddos/status` | `{running,target,mode,attribution,connPerSec,durationSec}` |
+
+Optional env overrides (all have safe defaults):
+
+| Env | Default | Purpose |
+|---|---|---|
+| `DDOS_TARGET` | — | `host:port` self-service override (highest priority) |
+| `DDOS_SELF_SERVICE` | — | service name used to build `<svc>-stable.<ns>.svc:8080` |
+| `POD_NAMESPACE` | SA namespace file | pod namespace for the derived self DNS |
+| `DDOS_WORLD_TARGET` | `1.1.1.1:80` | `host:port` for the world scenario / fallback |
+| `DDOS_CONN_PER_SEC` | `50` | fresh connections per second (capped at 200) |
+| `DDOS_DURATION_SEC` | `720` | flood duration (capped at 1800) |
+| `DDOS_PATH` | `/healthz` | small path each request hits |
+
+**Verification:** the detector logs `[SC-PROJECTOR-DDOS] … raised=1` within
+~2–4 min; a row appears in `AppNetworkIncidents` with
+`Category=DDoSSuspected` / `Status=Open`, and `ServiceId` = this service
+when running in self-service mode. Then stop via `/control/ddos/stop` or the
+`sec-ddos-stop` scenario.
+
 ### Scenario console (`/control/scenarios/*`) — the test contract
 
 The embedded UI at `/` is now a scenario console. Every Security
@@ -72,8 +137,10 @@ verify it**. Categories:
 
 - `insights` (5) — L7 baseline, latency regression, 5xx burn, path
   clustering, deploy-impact
-- `security-native` (10) — the cluster-native triggers above, wrapped
-  with expected-result + UI-location metadata
+- `security-native` — the cluster-native triggers above, wrapped
+  with expected-result + UI-location metadata, plus the DDoS flood
+  scenarios (`sec-ddos-flood-self` / `sec-ddos-flood-world` /
+  `sec-ddos-stop`) that trip the DDoS detector with real Hubble flow
 - `security-ingest` (6, **M2M**) — synthetic runtime NDJSON
   (Tetragon/KubeArmor/Hubble), KubeArmor observations→finding,
   collector decay, synthetic-attack trigger
@@ -119,7 +186,7 @@ cluster-native + Insights scenarios still work without any of it.
 
 | Env | Purpose |
 |---|---|
-| `KOMUTA_AUTH_URL` | e.g. `https://auth.devopszon.com` |
+| `KOMUTA_AUTH_URL` | e.g. `https://auth.komuta.io` |
 | `KOMUTA_API_BASE` | e.g. `https://komuta-api-xxxx.edge-4.komuta.app` |
 | `KOMUTA_CLIENT_ID` | OAuth client — for runtime ingest MUST be the cluster's security-agent client (backend resolves cluster from `client_id`) |
 | `KOMUTA_CLIENT_SECRET` | client secret |
@@ -185,6 +252,7 @@ A reference standalone manifest is in [`deploy/komuta-service.yaml`](deploy/komu
 ├── faults.go            # injection state, thread-safe rule store
 ├── traffic.go           # synthetic traffic generator
 ├── security.go          # cluster-native syscall/network triggers
+├── ddos.go              # sustained fresh-connection DDoS flood generator
 ├── auth.go              # OAuth2 client_credentials M2M token manager
 ├── ingest.go            # synthetic NDJSON/JSON ingest builders + POST
 ├── scenarios.go         # the scenario catalog (= the test contract)
