@@ -5,8 +5,8 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o /out/app .
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM alpine:3.20
 COPY --from=builder /out/app /app
 EXPOSE 8080
-USER nonroot
+USER 65532:65532
 ENTRYPOINT ["/app"]
