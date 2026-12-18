@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>KomutaTestApp</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!--
+      No OpenTelemetry package on purpose. On Komuta the platform injects the
+      OpenTelemetry .NET auto-instrumentation agent at runtime; an in-app OTel SDK
+      reference would clash with the agent's own copy. Custom spans are written with
+      the BCL System.Diagnostics.ActivitySource API, which the agent exports.
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="KomutaTestApp.Tests" />
+  </ItemGroup>
+
+</Project>

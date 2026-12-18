@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komuta · Güvenlik Laboratuvarı</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f87171'/%3E%3Cpath d='M16 7l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9v-6z' stroke='white' stroke-width='2.5' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="security.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark sec" aria-hidden="true"></span>
+      <div>
+        <div class="brand-title" data-i18n="title">Güvenlik Laboratuvarı</div>
+        <div class="brand-sub" id="app-identity">komuta-demo-app</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill" id="pill-isolation" data-state="pending"><i></i><span></span></span>
+      <span class="pill" id="pill-user" data-state="pending"><i></i><span></span></span>
+    </div>
+    <div class="top-actions">
+      <a class="btn ghost" href="index.html" data-i18n="back">← Gözlemlenebilirlik</a>
+      <button class="btn ghost" id="btn-lang" aria-label="Language">EN</button>
+    </div>
+  </header>
+
+  <div class="sec-banner" id="banner" hidden></div>
+
+  <section class="panel sec-env" aria-labelledby="env-title">
+    <div class="panel-head"><h2 id="env-title" data-i18n="env.title">Bu container</h2>
+      <span class="hint" data-i18n="env.hint">Saldırının çarpacağı sınırlar</span></div>
+    <div class="env-grid" id="env-grid"></div>
+  </section>
+
+  <nav class="sec-groups" id="group-nav" aria-label="Groups"></nav>
+  <main id="groups"></main>
+
+  <section class="panel sec-flood" id="flood" aria-labelledby="flood-title">
+    <div class="panel-head">
+      <h2 id="flood-title" data-i18n="flood.title">Bağlantı seli (DDoS benzeri)</h2>
+      <span class="hint" data-i18n="flood.hint">Servisin kendi cluster adresine her saniye yeni TCP bağlantıları</span>
+    </div>
+    <div class="flood-body">
+      <p class="muted small" data-i18n="flood.story">Tek bir pod'dan 10 dakikada 10.000+ yeni bağlantı. Hedef yalnızca bu servisin kendi adresidir; dışarıya hiçbir şey gönderilmez.</p>
+      <div class="flood-controls">
+        <label><span data-i18n="flood.rate">Bağlantı/sn</span><input type="number" id="flood-rate" min="1" max="200" value="25"></label>
+        <label><span data-i18n="flood.duration">Süre (sn)</span><input type="number" id="flood-duration" min="10" max="1800" value="720"></label>
+        <button class="btn warn" id="flood-start" data-i18n="flood.start">Başlat</button>
+        <button class="btn ghost" id="flood-stop" data-i18n="flood.stop">Durdur</button>
+      </div>
+      <div class="flood-status mono small" id="flood-status"></div>
+    </div>
+  </section>
+
+  <script src="security.js"></script>
+</body>
+</html>

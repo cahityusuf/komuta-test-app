@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komuta · Gözlemlenebilirlik Demosu</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236e8bff'/%3E%3Cpath d='M9 22V10l7 6 7-6v12' stroke='white' stroke-width='3' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-title" data-i18n="title">Gözlemlenebilirlik Demosu</div>
+        <div class="brand-sub" id="app-identity">komuta-test-app</div>
+      </div>
+    </div>
+
+    <div class="pills" id="pills">
+      <span class="pill" id="pill-agent" data-state="pending"><i></i><span></span></span>
+      <span class="pill" id="pill-custom" data-state="pending"><i></i><span></span></span>
+      <span class="pill" id="pill-live" data-state="pending"><i></i><span></span></span>
+    </div>
+
+    <div class="top-actions">
+      <div class="komuta-links" id="komuta-links">
+        <a class="btn ghost" data-link="traces" target="_blank" rel="noopener" data-i18n="link.traces">İzler</a>
+        <a class="btn ghost" data-link="logs" target="_blank" rel="noopener" data-i18n="link.logs">Loglar</a>
+        <a class="btn ghost" data-link="metrics" target="_blank" rel="noopener" data-i18n="link.metrics">Metrikler</a>
+        <button class="btn ghost icon" id="btn-link-settings" title="Komuta bağlantısı" aria-label="Komuta link settings">⚙</button>
+      </div>
+      <a class="btn ghost" href="security.html" data-i18n="security">Güvenlik Lab</a>
+      <button class="btn ghost" id="btn-presenter" title="P" data-i18n="presenter">Sunum modu</button>
+      <button class="btn ghost" id="btn-lang" aria-label="Language">EN</button>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="KPIs">
+    <article class="kpi" id="kpi-rps">
+      <div class="kpi-label" data-i18n="kpi.rps">İstek / sn</div>
+      <div class="kpi-value"><span>0</span></div>
+      <svg class="spark" viewBox="0 0 120 32" preserveAspectRatio="none"><polyline points=""/></svg>
+    </article>
+    <article class="kpi" id="kpi-err">
+      <div class="kpi-label" data-i18n="kpi.err">Hata oranı (5xx)</div>
+      <div class="kpi-value"><span>0</span><small>%</small></div>
+      <svg class="spark" viewBox="0 0 120 32" preserveAspectRatio="none"><polyline points=""/></svg>
+    </article>
+    <article class="kpi" id="kpi-p95">
+      <div class="kpi-label" data-i18n="kpi.p95">p95 gecikme</div>
+      <div class="kpi-value"><span>0</span><small>ms</small></div>
+      <svg class="spark" viewBox="0 0 120 32" preserveAspectRatio="none"><polyline points=""/></svg>
+    </article>
+    <article class="kpi" id="kpi-chaos">
+      <div class="kpi-label" data-i18n="kpi.chaos">Aktif kaos</div>
+      <div class="kpi-value"><span>–</span></div>
+      <div class="kpi-detail" id="kpi-chaos-detail"></div>
+    </article>
+  </section>
+
+  <main class="grid">
+    <!-- Scenarios -->
+    <section class="panel scenarios" aria-labelledby="scen-title">
+      <header class="panel-head">
+        <h2 id="scen-title" data-i18n="scen.title">Senaryolar</h2>
+        <span class="hint" data-i18n="scen.hint">1–0 tuşları ile çalıştır</span>
+      </header>
+      <div class="scenario-list" id="scenario-list"></div>
+    </section>
+
+    <!-- Map + trace -->
+    <section class="panel center">
+      <header class="panel-head">
+        <h2 data-i18n="map.title">Servis haritası</h2>
+        <span class="hint" id="map-hint" data-i18n="map.hint">Seçili izin yolu ve hataları</span>
+      </header>
+      <div class="map-wrap"><svg id="service-map" viewBox="0 0 680 290" role="img" aria-label="Service map"></svg></div>
+
+      <div class="trace-head" id="trace-head" hidden>
+        <div class="trace-title">
+          <span class="status-dot" id="trace-status"></span>
+          <strong id="trace-name"></strong>
+          <span class="chip" id="trace-http"></span>
+          <span class="muted" id="trace-meta"></span>
+        </div>
+        <div class="trace-actions">
+          <button class="btn mono small" id="trace-id" title="Kopyala"></button>
+          <button class="btn small" id="trace-logs" data-i18n="trace.logs">Bu izin logları</button>
+          <a class="btn small primary" id="trace-komuta" target="_blank" rel="noopener" data-i18n="trace.komuta">Komuta'da aç ↗</a>
+        </div>
+      </div>
+      <div class="story" id="trace-story" hidden></div>
+      <div class="waterfall" id="waterfall">
+        <div class="empty" data-i18n="wf.empty">Bir senaryo çalıştırın ya da listeden bir iz seçin.</div>
+      </div>
+    </section>
+
+    <!-- Logs / traces -->
+    <section class="panel side">
+      <header class="panel-head tabs" role="tablist">
+        <button role="tab" class="tab active" data-tab="logs" data-i18n="logs.title">Canlı loglar</button>
+        <button role="tab" class="tab" data-tab="traces" data-i18n="traces.title">Son izler</button>
+        <span class="spacer"></span>
+        <button class="btn ghost small" id="btn-pause" data-i18n="logs.pause">Duraklat</button>
+      </header>
+
+      <div class="tab-body" data-body="logs">
+        <div class="log-tools">
+          <div class="seg" id="log-levels">
+            <button class="active" data-level="all" data-i18n="logs.all">Tümü</button>
+            <button data-level="info">info</button>
+            <button data-level="warn">warn</button>
+            <button data-level="error">error</button>
+          </div>
+          <input id="log-search" type="search" placeholder="Ara… ( / )" autocomplete="off">
+        </div>
+        <label class="toggle-line" id="log-trace-filter" hidden>
+          <input type="checkbox" id="log-only-trace"> <span data-i18n="logs.onlyTrace">Yalnızca seçili iz</span>
+          <code id="log-trace-id"></code>
+        </label>
+        <ol class="log-list" id="log-list" aria-live="off"></ol>
+      </div>
+
+      <div class="tab-body" data-body="traces" hidden>
+        <label class="toggle-line"><input type="checkbox" id="traces-scenario-only"> <span data-i18n="traces.scenarioOnly">Yalnızca senaryolar</span></label>
+        <ol class="trace-list" id="trace-list"></ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Chaos & load -->
+  <section class="panel chaos" id="chaos">
+    <header class="panel-head">
+      <h2 data-i18n="chaos.title">Kaos ve yük</h2>
+      <span class="hint" data-i18n="chaos.hint">Panolar ve uyarılar için gerçek sinyal üretir</span>
+    </header>
+    <div class="chaos-grid">
+      <article class="tool" id="tool-traffic">
+        <h3 data-i18n="traffic.title">Arka plan trafiği</h3>
+        <p class="muted" data-i18n="traffic.desc">Gezinme, arama ve sipariş karışımı. Her istek ayrı bir iz.</p>
+        <div class="row">
+          <label class="switch"><input type="checkbox" id="traffic-on"><span></span></label>
+          <input type="range" id="traffic-rps" min="1" max="50" value="5">
+          <output id="traffic-rps-out">5</output><span class="muted">rps</span>
+        </div>
+        <div class="muted small" id="traffic-status"></div>
+      </article>
+
+      <article class="tool" id="tool-faults">
+        <h3 data-i18n="faults.title">Arıza enjeksiyonu</h3>
+        <div class="form">
+          <label><span data-i18n="faults.target">Hedef</span>
+            <select id="fault-target">
+              <option value="payment">payment</option>
+              <option value="inventory">inventory</option>
+              <option value="orders">order-api</option>
+              <option value="catalog">catalog-api</option>
+            </select>
+          </label>
+          <label><span data-i18n="faults.rate">Hata oranı</span>
+            <span class="row"><input type="range" id="fault-rate" min="0" max="100" value="50" step="5"><output id="fault-rate-out">50%</output></span>
+          </label>
+          <label><span data-i18n="faults.latency">Ek gecikme (ms)</span><input type="number" id="fault-latency" min="0" max="10000" step="100" value="0"></label>
+          <label><span data-i18n="faults.duration">Süre (sn)</span><input type="number" id="fault-duration" min="10" max="3600" step="10" value="120"></label>
+        </div>
+        <div class="row">
+          <button class="btn warn" id="fault-apply" data-i18n="faults.apply">Uygula</button>
+          <button class="btn ghost" id="fault-clear" data-i18n="faults.clear">Temizle</button>
+        </div>
+        <ul class="fault-list" id="fault-list"></ul>
+      </article>
+
+      <article class="tool" id="tool-burst">
+        <h3 data-i18n="burst.title">Yük patlaması</h3>
+        <div class="form">
+          <label><span data-i18n="burst.count">Sipariş sayısı</span><input type="number" id="burst-count" min="1" max="300" value="60"></label>
+          <label><span data-i18n="burst.concurrency">Eşzamanlılık</span><input type="number" id="burst-conc" min="1" max="32" value="8"></label>
+          <label><span data-i18n="burst.errors">Hata payı</span>
+            <span class="row"><input type="range" id="burst-err" min="0" max="100" value="15" step="5"><output id="burst-err-out">15%</output></span>
+          </label>
+        </div>
+        <button class="btn primary" id="burst-run" data-i18n="burst.run">Başlat</button>
+        <div class="burst-result" id="burst-result"></div>
+      </article>
+
+      <article class="tool" id="tool-resources">
+        <h3 data-i18n="res.title">Kaynak baskısı</h3>
+        <div class="res-row">
+          <div>
+            <strong>CPU</strong>
+            <div class="row small">
+              <input type="number" id="cpu-sec" min="5" max="300" value="30"><span class="muted" data-i18n="res.sec">sn</span>
+              <input type="number" id="cpu-workers" min="1" max="64" value="2"><span class="muted" data-i18n="res.workers">iş parçacığı</span>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn" id="cpu-start" data-i18n="res.start">Başlat</button>
+            <button class="btn ghost" id="cpu-stop" data-i18n="res.stop">Durdur</button>
+          </div>
+        </div>
+        <div class="muted small" id="cpu-status"></div>
+        <div class="res-row">
+          <div>
+            <strong data-i18n="res.memory">Bellek</strong>
+            <div class="row small">
+              <input type="number" id="mem-mb" min="16" max="4096" value="128"><span class="muted">MB</span>
+              <input type="number" id="mem-sec" min="10" max="600" value="60"><span class="muted" data-i18n="res.sec">sn</span>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn" id="mem-start" data-i18n="res.hold">Tut</button>
+            <button class="btn ghost" id="mem-stop" data-i18n="res.release">Bırak</button>
+          </div>
+        </div>
+        <div class="muted small" id="mem-status"></div>
+      </article>
+
+      <article class="tool danger" id="tool-crash">
+        <h3 data-i18n="crash.title">Süreç çökmesi</h3>
+        <p class="muted" data-i18n="crash.desc">fatal log yazar ve süreci 2 koduyla sonlandırır. Komuta yeniden başlatır; yeniden başlatma sayısı ve kesinti görünür.</p>
+        <div class="row">
+          <input type="text" id="crash-confirm" placeholder="CRASH" autocomplete="off" spellcheck="false">
+          <button class="btn danger" id="crash-run" disabled data-i18n="crash.run">Çökert</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <aside class="drawer" id="span-drawer" aria-hidden="true">
+    <header>
+      <div>
+        <div class="muted small" id="span-kind"></div>
+        <h3 id="span-name"></h3>
+      </div>
+      <button class="btn ghost icon" id="span-close" aria-label="Close">✕</button>
+    </header>
+    <div class="drawer-body" id="span-body"></div>
+  </aside>
+
+  <dialog id="link-dialog">
+    <form method="dialog">
+      <h3 data-i18n="linkcfg.title">Komuta bağlantısı</h3>
+      <p class="muted" data-i18n="linkcfg.desc">Servisin Komuta konsolundaki adresini yapıştırın. Bağlantılar bu tarayıcıda saklanır.</p>
+      <input type="url" id="link-input" placeholder="https://console.komuta.io/services/…">
+      <div class="row end">
+        <button class="btn ghost" value="clear" data-i18n="linkcfg.clear">Sıfırla</button>
+        <button class="btn primary" value="save" data-i18n="linkcfg.save">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

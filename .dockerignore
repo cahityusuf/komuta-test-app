@@ -1,6 +1,11 @@
 .git
 .gitignore
 .dockerignore
-README.md
+.claude/
+**/bin/
+**/obj/
+tests/
+docs/
+scripts/
 deploy/
 *.md

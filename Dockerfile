@@ -1,25 +1,29 @@
-FROM golang:1.22-alpine AS builder
-WORKDIR /src
-COPY go.mod ./
-RUN go mod download
-COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /out/app .
+# komuta-test-app: .NET 10 observability demo.
+#
+# Runtime image is the official Debian-based ASP.NET image (glibc). Komuta's
+# OpenTelemetry auto-instrumentation for .NET is injected at runtime and needs a
+# known libc; Alpine/chiseled variants are deliberately not used.
 
-# Runtime: a REAL image with a shell + common attack tools so the exec / file
-# triggers actually reach the kernel. A distroless image has NO binaries, so
-# every exec test fails with "executable file not found" — which the harness
-# then can't tell apart from a real policy block (bogus "Blocked"). This is a
-# deliberate attack-simulation image, NOT a hardened production base.
-FROM alpine:3.20
-RUN apk add --no-cache \
-      bash curl wget socat python3 perl nmap openssh-client \
-      busybox-extras coreutils util-linux dcron ca-certificates \
-  && case "$(uname -m)" in x86_64) K=amd64;; aarch64) K=arm64;; *) K=amd64;; esac \
-  && (wget -qO /usr/local/bin/kubectl "https://dl.k8s.io/release/v1.29.3/bin/linux/${K}/kubectl" \
-      && chmod +x /usr/local/bin/kubectl) || true
-COPY --from=builder /out/app /app
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY global.json ./
+COPY src/KomutaTestApp/KomutaTestApp.csproj src/KomutaTestApp/
+RUN dotnet restore src/KomutaTestApp/KomutaTestApp.csproj
+COPY src/ src/
+RUN dotnet publish src/KomutaTestApp/KomutaTestApp.csproj -c Release -o /app --no-restore -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+# Tools the security lab (/security.html) runs so that runtime sensors have real
+# attacker behaviour to see: downloaders, netcat, socat, nmap and ssh. The app
+# itself does not need them.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl wget netcat-openbsd socat nmap openssh-client \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1
+COPY --from=build /app ./
 EXPOSE 8080
-# Runs as root so the BASELINE run of each trigger SUCCEEDS ("allowed") — the
-# whole point is that a Komuta / KubeArmor block is what flips the verdict to
-# "denied". The capability / file / mount triggers need this.
-ENTRYPOINT ["/app"]
+# Non-root "app" user that the official image ships (uid 1654).
+USER 1654
+ENTRYPOINT ["dotnet", "KomutaTestApp.dll"]
